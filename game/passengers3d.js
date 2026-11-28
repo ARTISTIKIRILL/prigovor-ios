@@ -49,8 +49,16 @@
   // ткань: серую текстуру красим цветом одежды, светлые места (рубашка, воротник) остаются светлыми
   function tintMat(m, color, keepLight) {
     const s = new THREE.MeshStandardMaterial({ map: m.map || null, color: new THREE.Color(color).convertSRGBToLinear(), roughness: .82, metalness: 0, skinning: true,
-      transparent: false, alphaTest: m.map && /hair|brows/i.test(m.name) ? .45 : 0, side: /hair|brows/i.test(m.name) ? THREE.DoubleSide : THREE.FrontSide });
+      transparent: false, alphaTest: m.map && /hair|brows|beard|lash|mous/i.test(m.name) ? .45 : 0, side: /hair|brows|beard|lash|mous/i.test(m.name) ? THREE.DoubleSide : THREE.FrontSide });
     if (s.map) s.map.encoding = THREE.sRGBEncoding;
+    // волосы и борода: краска ровная, от текстуры — только форма прядей и лёгкий рельеф (у текстуры тёмные концы — выходило «омбре»)
+    if (s.map && /hair|beard|mous/i.test(m.name)) {
+      s.onBeforeCompile = sh => {
+        sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>',
+          '#ifdef USE_MAP\n vec4 texelColor = texture2D( map, vUv );\n diffuseColor.rgb *= .78 + .3 * clamp( texelColor.g * 2.2, 0., 1. );\n diffuseColor.a *= texelColor.a;\n#endif');
+      };
+      s.customProgramCacheKey = () => 'tintHair';
+    }
     if (keepLight && s.map) {
       s.onBeforeCompile = sh => {
         sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>',
@@ -259,7 +267,7 @@
     // головные уборы (всё, что выше лба) были впритык к процедурной голове: у модели пышнее волосы, и фуражка
     // сидела на макушке поверх них. Чуть шире и ниже — надета на голову.
     const hb = headB.getWorldPosition(V()), hs = headB.getWorldScale(V()).y || 1;
-    const hats = M.acc.filter(m => m.userData.acc === 'head' && m.parent === headB && !m.userData.kerchief && (m.userData.hat || new THREE.Box3().setFromObject(m).min.y > hb.y + .11));
+    const hats = M.acc.filter(m => m.userData.acc === 'head' && m.parent === headB && !m.userData.kerchief && !m.userData.ushanka && (m.userData.hat || new THREE.Box3().setFromObject(m).min.y > hb.y + .11));
     // очки-кольца рассчитаны на процедурное лицо: на модели висят у виска — прячем
     for (const m of M.acc) if (m.userData.acc === 'head' && m.geometry && m.geometry.type === 'TorusGeometry') { m.visible = false; m.userData.accOff = true; }
     // маска-полусфера была меньше лица модели: пряталась внутри головы, наружу торчали края у ушей
@@ -303,6 +311,24 @@
       pv.children.forEach(m => { m.material.side = THREE.DoubleSide; m.userData.acc = 'head'; });
       M.g.traverse(o => { if (o.isMesh && /hair/i.test(o.name + ' ' + ((o.material && o.material.name) || ''))) o.visible = false; });
     }
+    // ушанка: процедурная на большой голове модели съезжала на глаза коробкой. Своя — по черепу модели:
+    // купол, меховой околыш, отворот надо лбом, уши по бокам у висков; волосы под шапкой прячем
+    const ush = M.acc.filter(m => m.userData.ushanka && m.parent === headB);
+    if (ush.length) {
+      const furM = ush[1] ? ush[1].material : ush[0].material, topM = ush[0].material;
+      for (const m of ush) { m.visible = false; m.userData.accOff = true; }
+      const pv = new THREE.Group(); headB.add(pv); pv.scale.setScalar(1 / hs);
+      const box = new THREE.Box3().setFromObject(M.g); const top = box.max.y, hy = hb.y;
+      const cy = Math.max(.07, Math.min(.13, (top - hy) * .5)), R = Math.max(.105, Math.min(.13, (top - hy) * .55 + .01));
+      const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); pv.add(o); return o; };
+      add(new THREE.SphereGeometry(R * 1.04, 22, 12, 0, Math.PI * 2, 0, Math.PI * .5), topM, 0, cy + R * .15, -.01);
+      add(new THREE.CylinderGeometry(R * 1.12, R * 1.12, R * .55, 24, 1, true), furM, 0, cy + R * .2, -.01);
+      const fl = add(new THREE.BoxGeometry(R * 2.0, R * .5, R * .32), furM, 0, cy + R * .42, R * .98); fl.rotation.x = -.3;
+      for (const sd of [-1, 1]) { const e = add(new THREE.BoxGeometry(R * .32, R * 1.05, R * .85), furM, sd * R * 1.02, cy - R * .45, -R * .12); e.rotation.z = sd * .1; }
+      add(new THREE.BoxGeometry(R * 1.9, R * .45, R * .35), furM, 0, cy - R * .05, -R * 1.0);
+      pv.children.forEach(m => { m.userData.acc = 'head'; });
+      M.g.traverse(o => { if (o.isMesh && /hair/i.test(o.name + ' ' + ((o.material && o.material.name) || ''))) o.visible = false; });
+    }
     if (hoods.length) {
       // свой клобук по голове модели: колпак на макушку и затылок с вырезом для лица + наметка до плеч
       const mat = hoods[0].material;
@@ -314,9 +340,9 @@
       const R = Math.max(.105, Math.min(.135, (top - hy) * .55 + .01));
       const cap = new THREE.Mesh(new THREE.SphereGeometry(R, 22, 14, Math.PI / 2 + .85, Math.PI * 2 - 1.7, 0, 1.95), mat);
       cap.position.set(0, cy, -.012); pv.add(cap);
-      const drape = new THREE.Mesh(new THREE.CylinderGeometry(R * .98, R * 1.45, .26, 20, 1, true, Math.PI / 2 + .95, Math.PI * 2 - 1.9), mat);
-      drape.position.set(0, cy - R * .38 - .13, -.03); pv.add(drape);
-      [cap, drape].forEach(m => { m.material.side = THREE.DoubleSide; m.userData.acc = 'head'; });
+      const drape = new THREE.Mesh(new THREE.CylinderGeometry(R * .98, R * 1.2, .2, 24, 1, true, Math.PI / 2 + .95, Math.PI * 2 - 1.9), mat);   // по плечам, не пластиной
+      drape.position.set(0, cy - R * .38 - .13, -.03);   // наметку не ставим: сбоку она читалась пластиной за шеей
+      [cap].forEach(m => { m.material.side = THREE.DoubleSide; m.userData.acc = 'head'; });
       M.g.traverse(o => { if (o.isMesh && /hair/i.test(o.name + ' ' + ((o.material && o.material.name) || ''))) o.visible = false; });
     }
   }

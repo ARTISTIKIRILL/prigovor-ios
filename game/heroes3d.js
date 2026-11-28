@@ -14,7 +14,8 @@
   const HIDE = { knight: ['Greatsword', 'Paladin_J_Nordstrom_Helmet'], gravedigger: ['X_Shovel'], nun: ['X_Cross'], forger: ['X_Cane'], warden: [], executioner: ['BattleAxe_GEO'], chronicler: [], vampire: ['X_Scythe'] };
   const MODEL = { rowen: 'knight', miron: 'gravedigger', agata: 'nun', tibo: 'forger', smotritel: 'warden',
     // секретные герои: палач Гордей, летописец Евсей, графиня Маргарет (и их фигуры-NPC на вокзале и в делах)
-    gordey: 'executioner', evsey: 'chronicler', margaret: 'vampire', margaretP: 'vampire', margaretN: 'vampire' };
+    gordey: 'executioner', evsey: 'chronicler', margaret: 'vampire', margaretP: 'vampire', margaretN: 'vampire',
+    smotritelN: 'warden' };   // Смотритель в замке Белого Полдня — та же модель, что на вокзале (был простой фигурой)
   const LEGS = /(UpLeg|Leg|Foot|ToeBase|Toe_End)$/;
   const MIXERS = [];
   let libs = null;

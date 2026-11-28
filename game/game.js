@@ -201,8 +201,11 @@ function spawnCast() {
   M(standAt(-4.9, 1.05, '-x'), { coat: '#4a3a2a', coatTex: 'sack', pants: '#2a2622', boots: true, hat: 'cap', hatC: '#2a2622', beard: 'moust', skin: '#c99470', prop: 'shovel' }, 'crew', 'Кочегар');
 
   // драка в плацкарте (личный эпизод Ровена): двое мужиков делят бутылку
-  const ef = addNPC('efim', standAt(XV + 4 * BAYW + .5, .5, '+x'), peasantM(77, { coat: '#6a5a40', hat: 'cap', hatC: '#3a3020' }));
-  const kum = addNPC('kum', standAt(XV + 4 * BAYW + 1.1, .5, '-x'), peasantM(91, { beard: 'full', heavy: true }), { bark: 'brawl', name: 'Буян' });
+  // драка: между лавками всего 60 см — Буян стоял ногами в скамейке. Ефим в просвете, Буян — на краю прохода, лицом к нему
+  const ef = addNPC('efim', standAt(XV + 4 * BAYW + .62, .58, '+x'), peasantM(77, { coat: '#6a5a40', hat: 'cap', hatC: '#3a3020' }));
+  const kum = addNPC('kum', standAt(XV + 4 * BAYW + .98, 1.12, '-x'), peasantM(91, { beard: 'full', heavy: true }), { bark: 'brawl', name: 'Буян' });
+  kum.st.root.rotation.y = Math.atan2(ef.x - kum.x, ef.z - kum.z);
+  { const bi = blockers.findIndex(b => b.x === kum.x && b.z === kum.z); if (bi >= 0) blockers[bi].r = .22; }   // проход остаётся свободным
   ef.brawl = kum.brawl = true;
   INSPECT.push({ id: 'crow', x: XA + 3 * BAYW + .3, z: 1.35, r: 1.1 });
 

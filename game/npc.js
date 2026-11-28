@@ -204,15 +204,15 @@
         { const b = M(boxg(.24, .07, .05), fur, 0, .17, .115, head); b.rotation.x = -.25; }
         for (const sd of [-1, 1]) { const e = M(boxg(.045, .13, .1), fur, sd * .125, .03, -.005, head); e.rotation.z = sd * .08; }
         M(boxg(.25, .05, .05), fur, 0, .09, -.12, head);
-        for (let i = _uh0; i < head.children.length; i++) head.children[i].userData.hat = true;   // вся ушанка — одна шапка (на 3D-модели растягивается целиком)
+        for (let i = _uh0; i < head.children.length; i++) { head.children[i].userData.hat = true; head.children[i].userData.ushanka = true; }   // вся ушанка — одна шапка (на 3D-модели растягивается целиком)
       } break;
     }
     for (let i = _accH; i < head.children.length; i++) head.children[i].userData.acc = 'head';
     for (let i = _lb0; i < _lb1; i++) head.children[i].userData.acc = null; // длинная борода — часть лица, у 3D-модели своя
     const _accT = torso.children.length, _accR = root.children.length;
     // ---- предметы ----
-    if (o.prop === 'paper') { const pp = M(boxg(.42, .3, .006), mat('#e8e0cc'), 0, .42, .36, torso); pp.rotation.x = -.35; M(boxg(.3, .02, .007), mat('#3a3a3a'), 0, .5, .335, torso).rotation.x = -.35; }
-    if (o.prop === 'book') { const b = M(boxg(.18, .03, .13), mat('#5a2a20'), 0, .42, .37, torso); b.rotation.x = -.9; }   // в руках на уровне груди, как газета (раньше лежал на коленях, а руки держали пустоту)
+    if (o.prop === 'paper') { const pp = M(boxg(.42, .3, .006), mat('#e8e0cc'), 0, .47, .38, torso); pp.rotation.x = -.35; M(boxg(.3, .02, .007), mat('#3a3a3a'), 0, .55, .355, torso).rotation.x = -.35; }   // верхний край в кистях (была ниже рук — висела в воздухе)
+    if (o.prop === 'book') { const b = M(boxg(.18, .03, .13), mat('#5a2a20'), 0, .5, .4, torso); b.rotation.x = -.9; }   // в руках на уровне груди, как газета (раньше лежал на коленях, а руки держали пустоту)
     if (o.prop === 'bread') M(sph(.05, 8, 6), mat('#a8743a'), .1, .24, .3, torso).scale.set(1.6, .8, .8);
     if (o.prop === 'cup') { M(cyl(.03, .026, .08, 12), mat('#e8e4dc', { rough: .3 }), 0, .13, .27, torso); M(cyl(.034, .034, .02, 12), mat('#c9a35a', { metal: .7, rough: .3 }), 0, .09, .27, torso); }   // в ладонях на коленях
     if (o.prop === 'shovel') { const s = new THREE.Group(); s.position.set(.25, .1, .25); root.add(s); M(cyl(.016, .016, 1.1), mat('#6a4a2a'), 0, 1.1, 0, s); M(boxg(.22, .26, .02), mat('#3a3a3a', { metal: .5, rough: .5 }), 0, -.12, .03, s).rotation.x = .4; s.rotation.x = .15; }

@@ -222,6 +222,7 @@
       L.extras = [XN(stand(-2.2, -9.6, '-z'), { coat: '#4a3a2a', pants: '#3a3028', hair: '#6a5a4a', hairStyle: 'messy', beard: 'full', beardC: '#6a5a4a', skin: '#d8a888', apron: true }, 'exile', 'Изгнанник'),
         XN(sit(-1.8, -8.0, '+z'), { female: true, coat: '#5a4a3a', skirt: '#3a3028', hat: 'kerchief', hatC: '#6a5a4a', hair: '#4a3a2a', skin: '#e8b898' }, 'exile', 'Изгнанница'),
         XN(stand(3.6, -13.2, '+z'), LK.convoy, 'convoy', 'Конвойный'), XN(stand(5.4, -13.2, '+z'), LK.convoy, 'convoy', 'Конвойный')];
+      box(G, .4, .44, .4, woodR, X(-1.8), .22, -8.06);   // табурет изгнаннице на кухне (сидела в воздухе)
       L.guards = [XN(stand(-6.4, -4.4, '+x'), LK.convoy, 'convoy', 'Конвойный'), XN(stand(-6.4, -2.4, '+x'), LK.convoy, 'convoy', 'Конвойный')];
       Object.values(L.np).forEach(n => L.blockers.push({ x: n.x, z: n.z, k: n, lv: 0 }));
       L.extras.concat(L.guards).forEach(n => L.blockers.push({ x: n.x, z: n.z, k: n, lv: 0 }));

@@ -289,7 +289,7 @@
   window.syncSecretNPCs = syncNPCs;
 
   // 3D-модели: палач, летописец, графиня (на вокзале, на балу, в крепости, в замке)
-  const H3 = { gordey: 1, evsey: 1, margaret: 1, margaretP: 1, margaretN: 1 };
+  const H3 = { gordey: 1, evsey: 1, margaret: 1, margaretP: 1, margaretN: 1, smotritelN: 1 };
   function attach3d() {
     if (!window.Heroes3D || typeof NPCS === 'undefined') return;
     const here = WORLD.cur;
