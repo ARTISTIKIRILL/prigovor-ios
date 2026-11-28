@@ -75,7 +75,7 @@
     win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .35, 'triangle', .1), i * 110))
   };
   // ---------- записи ----------
-  const SMP = {}, SMP_LIST = ['blip', 'chime', 'lily', 'alarm', 'hit', 'miss', 'card', 'card2', 'click', 'unlock', 'unlock2', 'door', 'door2', 'buff', 'bell', 'win', 'clack', 'sand', 'rumble', 'thud', 'rewind'];
+  const SMP = {}, SMP_LIST = ['blip', 'chime', 'lily', 'alarm', 'hit', 'miss', 'card', 'card2', 'click', 'unlock', 'unlock2', 'door', 'door2', 'buff', 'bell', 'win', 'clack', 'sand', 'rumble', 'thud', 'rewind', 'train_loop'];
   ['wood', 'carpet', 'concrete', 'snow'].forEach(s => { for (let i = 0; i < 5; i++) SMP_LIST.push('step_' + s + i); });
   let smpLoading = false;
   // ПК-версия без сервера (file://) не может fetch — там звуки лежат base64 в snd/b64.js (window.__SNDB)
@@ -131,10 +131,14 @@
     const playing = typeof gameOn !== 'undefined' && gameOn && !(typeof sandOn !== 'undefined' && sandOn) && !(document.getElementById('fight') || {}).classList?.contains('on');
     const inTrain = playing && loc === 'train';
     ambience(); ambRec();
-    amb.g.gain.setTargetAtTime(inTrain ? .07 : (playing ? (loc === 'boat' ? .05 : .025) : 0), ctx.currentTime, .4);
+    // поезд: настоящая запись салона на ходу (BigSoundBank, CC0) вместо синтезированного гула и «ту-дук»
+    const rec = !!SMP.train_loop && !muted;
+    if (rec && !amb.tl) { const t = ctx.createBufferSource(); t.buffer = SMP.train_loop; t.loop = true; const tg = ctx.createGain(); tg.gain.value = 0; t.connect(tg); tg.connect(master); t.start(); amb.tl = { t, tg }; }
+    if (amb.tl) amb.tl.tg.gain.setTargetAtTime(inTrain && rec ? .4 : 0, ctx.currentTime, .6);
+    amb.g.gain.setTargetAtTime(inTrain ? (rec ? 0 : .07) : (playing ? (loc === 'boat' ? .05 : .025) : 0), ctx.currentTime, .4);
     // пароход: рында раз в полминуты; вокзал: далёкий гудок
     if (playing && !inTrain && !muted) { amb.ev = (amb.ev || ctx.currentTime + 6); if (ctx.currentTime > amb.ev) { window.SFX.play(loc === 'boat' ? 'bell' : 'horn'); amb.ev = ctx.currentTime + 25 + Math.random() * 20; } }
-    if (inTrain && ctx.currentTime > amb.next - .1) {
+    if (inTrain && !(amb.tl && SMP.train_loop) && ctx.currentTime > amb.next - .1) {
       const t = Math.max(ctx.currentTime, amb.next);
       // «ту-дук»: запись удара металла, приглушённая и пониженная; без записи — синтез
       if (!(SMP.clack && !muted && smp('clack', .16, .5, t, 700) && smp('clack', .11, .46, t + .14, 650))) { clack(t, .09); clack(t + .14, .06); }
@@ -148,7 +152,14 @@
     const loc = window.WORLD ? WORLD.cur : 'train', lv = (typeof P !== 'undefined' && P.lv) || 0;
     if (loc === 'train') return 'carpet';
     if (loc === 'boat') return lv === 0 ? 'carpet' : 'wood';
-    if (loc === 'monast' || loc === 'polar') return lv < 0 ? 'concrete' : 'snow';
+    if (loc === 'monast' || loc === 'polar') {
+      if (lv < 0) return 'concrete';
+      // снег — только во дворе и на метеоплощадке; в домах и кельях — деревянный пол (раньше снег хрустел и в комнатах)
+      const Lc = window.WORLD && WORLD.LOC && WORLD.LOC[loc], x = typeof P !== 'undefined' ? P.x : 0;
+      const z = Lc && Lc.zones && Lc.zones.find(q => x >= q[0] && x < q[1] && (q[3] || 0) === lv);
+      if (Lc && Lc.indoor) { const zz = typeof P !== 'undefined' ? P.z : 0; return Lc.indoor.some(r => x > r[0] && x < r[1] && zz > r[2] && zz < r[3]) ? 'wood' : 'snow'; }
+      return z && /двор|площадк/i.test(z[2]) ? 'snow' : (loc === 'monast' && z && /Храм/.test(z[2]) ? 'concrete' : 'wood');
+    }
     if (loc === 'ball') return 'wood';
     return 'concrete';
   }

@@ -249,6 +249,8 @@
       box(G, 1.0, .05, .6, woodL, X(13.2), .8, 9.5); box(G, .35, .25, .25, M('#5a5a5a', { m: .4, r: .5 }), X(13.3), .95, 9.5);
       for (let i = 0; i < 5; i++) { const c = cyl(G, .045, .045, rnd(.4, .9), M('#7a7068', { r: .7 }), X(12.8 + rnd(-.2, .2)), .85, 9.5 + rnd(-.2, .2), 10); c.rotation.z = Math.PI / 2; }
       lamp(L, G, X(11), 2.5, 9.5, { r: .09, i: .85, d: 6, c: '#ffe8c0', hex: 0xffe8c0, hang: .2 });
+      // помещения (для звука шагов: внутри — деревянный пол, снаружи — снег)
+      L.indoor = [[X(-10), X(4), -4, 4], [X(4.4), X(8.4), -4, 1.4], [X(-7), X(-2), 8, 12], [X(8), X(14), 7, 12]];
       // ---------- метеоплощадка ----------
       const fx0 = -15.6, fx1 = -9, fz0 = 7.5, fz1 = 14.2;
       const fence = (x0, z0, x1, z1) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 1.1); for (let i = 0; i <= n; i++) { const u = i / n; box(G, .08, 1.1, .08, white, X(x0 + (x1 - x0) * u), .55, z0 + (z1 - z0) * u); } for (const y of [.4, .95]) { const len = Math.hypot(x1 - x0, z1 - z0); const b = box(G, len, .05, .04, white, X((x0 + x1) / 2), y, (z0 + z1) / 2); b.rotation.y = -Math.atan2(z1 - z0, x1 - x0); } };

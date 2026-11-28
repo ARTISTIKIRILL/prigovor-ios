@@ -16,3 +16,10 @@ OpenGameArt.org (CC0):
 Переделка 27.11 (звуки эпохи вместо электронных): blip — handleSmallLeather, chime — bookFlip2, unlock — metalLatch,
 unlock2 — creak2, click — metalClick (RPG Audio); lily/buff/win — impactBell_heavy с другой высотой, thud — impactWood_heavy,
 alarm — impactMetal_heavy, hit — impactPunch_heavy (Impact Sounds); miss — qubodup swosh (OpenGameArt). Всё CC0.
+
+Переделка 28.11 — шаги и поезд, BigSoundBank (bigsoundbank.com, Joseph Sardin, CC0):
+  step_wood* — «Steps on a Wooden Floor #1» (1515), «Man Footsteps on the Wooden Floor» (0165)
+  step_carpet* — «feet (slipper on floor)» (0373)
+  step_concrete* — «Footsteps, Shoe on Concrete» (0514), «Step, Shoe on Stone Staircase» (0606)
+  step_snow* — «Footstep in the Snow #1/#2» (0208, 2890), «Steps in the snow #3» (3363)
+  train_loop — «Train car» (2727): 22 с поезда на ходу, петля с перекрёстным затуханием
