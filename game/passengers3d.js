@@ -53,11 +53,13 @@
     if (s.map) s.map.encoding = THREE.sRGBEncoding;
     // волосы и борода: краска ровная, от текстуры — только форма прядей и лёгкий рельеф (у текстуры тёмные концы — выходило «омбре»)
     if (s.map && /hair|beard|mous/i.test(m.name)) {
+      // волосы — контрастнее (пряди, а не «шлем»); борода и усы — мягко (контраст давал чёрное пятно на подбородке)
+      const isHair = /hair/i.test(m.name), f = isHair ? '.52 + .62 * clamp( texelColor.g * 1.9, 0., 1. )' : '.8 + .26 * clamp( texelColor.g * 2.2, 0., 1. )';
       s.onBeforeCompile = sh => {
         sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>',
-          '#ifdef USE_MAP\n vec4 texelColor = texture2D( map, vUv );\n diffuseColor.rgb *= .78 + .3 * clamp( texelColor.g * 2.2, 0., 1. );\n diffuseColor.a *= texelColor.a;\n#endif');
+          '#ifdef USE_MAP\n vec4 texelColor = texture2D( map, vUv );\n diffuseColor.rgb *= ' + f + ';\n diffuseColor.a *= texelColor.a;\n#endif');
       };
-      s.customProgramCacheKey = () => 'tintHair';
+      s.customProgramCacheKey = () => isHair ? 'tintHair' : 'tintBeard';
     }
     if (keepLight && s.map) {
       s.onBeforeCompile = sh => {
@@ -115,6 +117,98 @@
 
   function bonesOf(g) { const B = {}; g.traverse(o => { if (o.isBone) { const n = o.name.replace(/^mixamorig:?/, ''); if (!B[n]) B[n] = o; } }); return B; }
 
+
+  // Длинная одежда по эпохе — ряса, подрясник, сюрко, подол: скиннинговая «юбка» на том же скелете, что и тело.
+  // Форма снята с тела в позе привязки (по кольцам высоты: огибающая без рук + запас, книзу расширяется),
+  // веса костей — среднее по ближайшим вершинам тела: подол идёт за ногами при шаге и садится на колени, а не торчит коробкой.
+  // kind: 'robe' — от пояса до щиколоток, 'tabard' — до колен, поверх (сюрко рыцаря), 'skirt' — от пояса до пола (женский подол поверх)
+  const ROBE_CACHE = new WeakMap();
+  // крест ордена на груди и спине сюрко (u = 0 и 0.5 — перед и спина)
+  const _marks = {};
+  function crossTex(kind) {
+    kind = kind || 'cross';
+    if (_marks[kind]) return _marks[kind];
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 128);
+    g.fillStyle = 'rgba(0,0,0,.05)'; for (let i = 0; i < 400; i++) g.fillRect(Math.random() * 256, Math.random() * 128, 1, 3);
+    if (kind === 'cross') {   // крест ордена (крепость); перед модели — u = .25 (спина — .75)
+      g.fillStyle = '#4a4a52'; for (const cx of [64, 192]) { g.fillRect(cx - 4, 10, 8, 62); g.fillRect(cx - 16, 26, 32, 8); }
+      g.fillStyle = '#7a1a18'; g.fillRect(0, 118, 256, 6);
+    } else {                  // солнце Полдня (стража Палаты): золотой круг с лучами, золотая кайма
+      g.strokeStyle = '#c9a050'; g.fillStyle = '#c9a050'; g.lineWidth = 3;
+      for (const cx of [64, 192]) { g.beginPath(); g.arc(cx, 38, 11, 0, 7); g.fill(); for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * 15, 38 + Math.sin(a) * 15); g.lineTo(cx + Math.cos(a) * 22, 38 + Math.sin(a) * 22); g.stroke(); } }
+      g.fillRect(0, 116, 256, 7);
+    }
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = THREE.RepeatWrapping;
+    return (_marks[kind] = t);
+  }
+  function addRobe(g, kind, color, mark) {
+    let ref = null, cloth = null;
+    g.traverse(m => { if (!m.isSkinnedMesh || !m.visible) return; const n = ((m.material && m.material.name) || '') + ' ' + m.name; if (/skin|body/i.test(n) && !ref) ref = m; else if (/cl_|suit/i.test(n) && !cloth) cloth = m; });
+    const src = cloth || ref; if (!src) return null;
+    const geo = src.geometry, P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight; if (!SI || !SW) return null;
+    const bones = src.skeleton.bones;
+    const GC = ['getX', 'getY', 'getZ', 'getW'];   // в r128 у атрибутов нет getComponent
+    const cmp = (A, i, k) => A[GC[k]](i);
+    let cache = ROBE_CACHE.get(geo); if (!cache) ROBE_CACHE.set(geo, cache = {});
+    let rg = cache[kind];
+    if (!rg) {
+      geo.computeBoundingBox(); const bb = geo.boundingBox, mn = bb.min.toArray(), mx = bb.max.toArray();
+      const ext = mx.map((v, i) => v - mn[i]); const u = ext.indexOf(Math.max(...ext)); const a = (u + 1) % 3, b = (u + 2) % 3; const Ht = ext[u], H0 = mn[u];
+      const arm = bones.map(bn => /Arm|Hand|Shoulder|Head|Neck/i.test(bn.name));
+      // опорные вершины (без рук), прореженные до ~4000
+      const n = P.count, step = Math.max(1, Math.floor(n / 4000)), pts = [];
+      for (let i = 0; i < n; i += step) {
+        let best = 0, bi = 0; for (let k = 0; k < 4; k++) { const w = cmp(SW, i, k); if (w > best) { best = w; bi = cmp(SI, i, k); } }
+        if (arm[bi]) continue; pts.push(i);
+      }
+      const top = H0 + Ht * (kind === 'tabard' ? .79 : .55), bot = H0 + Ht * (kind === 'tabard' ? .3 : kind === 'skirt' ? .02 : .05);
+      const R = 14, S = 28, band = Ht * .035, margin = Ht * (kind === 'tabard' ? .012 : .016);
+      const ring = [];
+      for (let r = 0; r < R; r++) {
+        const y = top + (bot - top) * r / (R - 1);
+        let la = 1e9, ha = -1e9, lb = 1e9, hb = -1e9;
+        for (const i of pts) { const v = [P.getX(i), P.getY(i), P.getZ(i)]; if (Math.abs(v[u] - y) > band) continue; la = Math.min(la, v[a]); ha = Math.max(ha, v[a]); lb = Math.min(lb, v[b]); hb = Math.max(hb, v[b]); }
+        ring.push(la < 1e8 ? { y, ca: (la + ha) / 2, cb: (lb + hb) / 2, ra: (ha - la) / 2 + margin, rb: (hb - lb) / 2 + margin } : null);
+      }
+      for (let r = 0; r < R; r++) if (!ring[r]) ring[r] = Object.assign({}, ring[r - 1] || ring.find(x => x)), ring[r].y = top + (bot - top) * r / (R - 1);
+      const c0 = ring[0];
+      for (let r = 1; r < R; r++) { const t = r / (R - 1); ring[r].ra = Math.max(ring[r].ra, ring[r - 1].ra) + Ht * .004 * t; ring[r].rb = Math.max(ring[r].rb, ring[r - 1].rb) + Ht * .003 * t; ring[r].ca = c0.ca; ring[r].cb = c0.cb * (1 - t) + ring[r].cb * t; }
+      const pos = [], idx = [], uv = [];
+      for (let r = 0; r < R; r++) for (let s2 = 0; s2 <= S; s2++) {
+        const th = s2 / S * Math.PI * 2, v = [0, 0, 0];
+        const wob = 1 + Math.sin(th * 7 + r * .3) * .012 * (r / R);   // складки книзу
+        v[u] = ring[r].y; v[a] = ring[r].ca + Math.cos(th) * ring[r].ra * wob; v[b] = ring[r].cb + Math.sin(th) * ring[r].rb * wob;
+        pos.push(v[0], v[1], v[2]); uv.push(s2 / S, 1 - r / (R - 1));
+      }
+      for (let r = 0; r < R - 1; r++) for (let s2 = 0; s2 < S; s2++) { const i0 = r * (S + 1) + s2, i1 = i0 + S + 1; idx.push(i0, i1, i0 + 1, i0 + 1, i1, i1 + 1); }
+      // веса: 8 ближайших опорных вершин, по 4 главные кости
+      const nv = pos.length / 3, si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4);
+      const near = new Array(8);
+      for (let k = 0; k < nv; k++) {
+        const x = pos[k * 3], y = pos[k * 3 + 1], z = pos[k * 3 + 2]; near.fill(null);
+        for (const i of pts) { const dx = P.getX(i) - x, dy = P.getY(i) - y, dz = P.getZ(i) - z, d = dx * dx + dy * dy * 2.5 + dz * dz;
+          for (let q = 0; q < 8; q++) if (!near[q] || d < near[q][0]) { near.splice(q, 0, [d, i]); near.length = 8; break; } }
+        const acc = {};
+        for (const nn of near) if (nn) { const w0 = 1 / (Math.sqrt(nn[0]) + 1e-3); for (let c = 0; c < 4; c++) { const w = cmp(SW, nn[1], c); if (w > 0) { const bi = cmp(SI, nn[1], c); acc[bi] = (acc[bi] || 0) + w * w0; } } }
+        const top4 = Object.entries(acc).sort((p, q) => q[1] - p[1]).slice(0, 4), sum = top4.reduce((t, e) => t + e[1], 0) || 1;
+        top4.forEach((e, c) => { si[k * 4 + c] = +e[0]; sw[k * 4 + c] = e[1] / sum; });
+      }
+      rg = new THREE.BufferGeometry();
+      rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      rg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); rg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+      rg.setIndex(idx); rg.computeVertexNormals();
+      cache[kind] = rg;
+    }
+    const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), roughness: .92, metalness: 0, skinning: true, side: THREE.DoubleSide });
+    if (kind === 'tabard') mat.map = crossTex(mark);
+    const sk = new THREE.SkinnedMesh(rg, mat);
+    sk.position.copy(src.position); sk.quaternion.copy(src.quaternion); sk.scale.copy(src.scale);
+    sk.bind(src.skeleton, src.bindMatrix); sk.frustumCulled = false; sk.name = 'robe_' + kind;
+    src.parent.add(sk);
+    return sk;
+  }
+
   // ---------- привязка к NPC ----------
   async function attach(st) {
     if (!st || st.m3 || st.m3loading || window.GFX && GFX.people === false) return;
@@ -153,6 +247,11 @@
       if (nm === 'eyes') m.material.roughness = .2;
     });
     slim(g);
+    // одежда по эпохе: ряса/подрясник (мужчина с «юбкой» — монахи, священник), сюрко у рыцарей в шлеме, белое у герольда
+    try {
+      if (!o.female && (o.skirt || o.robe)) addRobe(g, 'robe', o.robe || o.skirt);
+      else if (o.hat === 'greathelm' || o.tabard) addRobe(g, 'tabard', o.tabard || '#eeeae0', o.tabardMark || (window.WORLD && WORLD.cur === 'fort' ? 'cross' : 'sun'));
+    } catch (e) { console.warn('ряса', e); }
     const B = bonesOf(g);
     if (!B.Hips || !B.LeftArm) { console.warn('пассажиры 3D: нет костей'); return; }
     const holder = new THREE.Group(); holder.add(g);
@@ -221,7 +320,9 @@
       m.frustumCulled = true;
     });
     needCompile = true;
-    st.m3 = { holder, g, map, B, hq, acc, accDone: false };
+    // стопы: держим ровно к полу (как в эталоне), а не «носком вниз» вслед за голенью — при шаге и сидя
+    const feet = ['Left', 'Right'].map(sd => B[sd + 'Foot']).filter(Boolean).map(b => ({ b, ref: relQ(b, Q()) }));
+    st.m3 = { holder, g, map, B, hq, acc, accDone: false, feet };
     if (!(st.root.rotation.x || st.root.rotation.z)) blob(st.root, !st.stand);
     ALL.push(st);
     drive(st);
@@ -338,8 +439,12 @@
       const box = new THREE.Box3().setFromObject(M.g); const top = box.max.y, hy = hb.y;
       const cy = Math.max(.07, Math.min(.13, (top - hy) * .5));
       const R = Math.max(.105, Math.min(.135, (top - hy) * .55 + .01));
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(R, 22, 14, Math.PI / 2 + .85, Math.PI * 2 - 1.7, 0, 1.95), mat);
-      cap.position.set(0, cy, -.012); pv.add(cap);
+      // клобук: камилавка (цилиндр, чуть шире кверху) на голове + наметка сзади до плеч
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(R * .96, R * .9, R * 1.25, 26, 1, false), mat);
+      cap.position.set(0, cy + R * 1.02, -.01); pv.add(cap);
+      const veil = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.0, R * 1.2, R * 2.4, 24, 1, true, .95, Math.PI * 2 - 1.9), mat);   // у цилиндра θ=0 — это +z (лицо): вырез спереди
+      veil.position.set(0, cy + R * .62, -.03); pv.add(veil);
+      [veil].forEach(m => { m.material.side = THREE.DoubleSide; m.userData.acc = 'head'; });
       const drape = new THREE.Mesh(new THREE.CylinderGeometry(R * .98, R * 1.2, .2, 24, 1, true, Math.PI / 2 + .95, Math.PI * 2 - 1.9), mat);   // по плечам, не пластиной
       drape.position.set(0, cy - R * .38 - .13, -.03);   // наметку не ставим: сбоку она читалась пластиной за шеей
       [cap].forEach(m => { m.material.side = THREE.DoubleSide; m.userData.acc = 'head'; });
@@ -363,6 +468,10 @@
       const want = _q2.copy(_q1).multiply(e.ref);   // нужный поворот кости относительно holder
       chainQ(e.b.parent, M.holder, _q3).invert();
       e.b.quaternion.copy(_q3.multiply(want));
+    }
+    if (M.feet) for (const f of M.feet) {
+      chainQ(f.b.parent, M.holder, _q3).invert(); _q2.copy(_q3).multiply(f.ref);
+      f.b.quaternion.slerp(_q2, .7);
     }
   }
   // невидимого человека вынимаем из сцены целиком: скрытые объекты движок всё равно обходит каждый кадр

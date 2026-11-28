@@ -59,10 +59,13 @@
       L.flames = [];
       // пиршественный зал (север)
       room(-12, 4, -20, -10, 5, stone, floorW, { S: [[-3, 1.8]] });
-      box(G, 11, .1, 1.2, woodL, X(-4), .8, -15.5); box(G, 11, .1, 1.2, woodL, X(-4), .8, -12.6);
-      for (const z of [-15.5, -12.6]) { for (const dz of [-.9, .9]) box(G, 11, .08, .4, woodD, X(-4), .45, z + dz); for (const x of [-9, -4, 1]) box(G, .12, .76, 1.0, woodD, X(x), .38, z); }
+      // настоящая мебель (props3d.js): длинные столы из девяти столов, скамьи, бочки, щиты на стенах
+      for (const z of [-15.5, -12.6]) { KIT.row(G, 'wooden_table_02', X(-9.5), X(1.5), 0, z, 0, { h: .84, d: 1.15 }); for (const dz of [-.9, .9]) KIT.row(G, 'wooden_table_02', X(-9.5), X(1.5), 0, z + dz, 0, { h: .47, d: .4, free: true }); }
+      for (const [x, z] of [[-11.3, -19.2], [-10.6, -19.4], [-11.4, -10.8]]) KIT.put(G, 'wine_barrel_01', X(x), 0, z, x, { h: .9 });
+      for (const x of [-8, -4, 0]) KIT.put(G, 'kite_shield', X(x), 2.4, -10.28, Math.PI, { s: 1.0, hang: true });
       // высокий стол на помосте
-      box(G, 8, .3, 2.4, woodD, X(-4), .15, -18.6); box(G, 6, .1, 1.0, woodL, X(-4), 1.1, -18.6); for (const x of [-6.8, -1.2]) box(G, .12, .8, .9, woodD, X(x), .7, -18.6);
+      box(G, 8, .3, 2.4, woodD, X(-4), .15, -18.6); KIT.row(G, 'wooden_table_02', X(-7), X(-1), .3, -18.6, 0, { h: .86, d: 1.0 });
+      KIT.put(G, 'WoodenChair_01', X(-4), .3, -19.3, 0, { h: 1.9 }); for (const x of [-6, -2]) KIT.put(G, 'gallinera_chair', X(x), .3, -19.3, 0, { h: 1.0 });
       L.gobletR = cyl(G, .05, .04, .16, M('#c9a050', { m: .85, r: .3 }), X(-4.6), 1.23, -18.3, 12); L.gobletH = cyl(G, .05, .04, .16, M('#b8b8c0', { m: .85, r: .3 }), X(-3.2), 1.23, -18.3, 12);
       for (let i = 0; i < 14; i++) { cyl(G, .14, .12, .03, M('#8a8a90', { m: .6, r: .4 }), X(-9 + i * .8), .87, -15.5 + (i % 2 ? .3 : -.3), 14); cyl(G, .04, .035, .12, M('#7a6a5a', { m: .5, r: .4 }), X(-8.7 + i * .8), .92, -12.6 + (i % 2 ? .3 : -.3), 10); }
       for (const x of [-7, -1]) { const lf = new THREE.Mesh(new THREE.SphereGeometry(.2, 14, 10), M('#8a5a2a', { r: .7 })); lf.scale.set(1.6, .6, .9); lf.position.set(X(x), .95, -15.5); G.add(lf); cyl(G, .24, .26, .03, woodD, X(x), .87, -15.5, 16); const jug = cyl(G, .07, .09, .26, M('#7a5a3a', { r: .5 }), X(x + .5), 1.0, -15.4, 12); }
@@ -80,7 +83,7 @@
       box(G, 2.2, 1.0, .9, MT('stone', 1, { c: '#d8d0c4' }), X(9), .5, -18.8); box(G, 2.4, .08, 1.0, M('#e8e0d0', { r: .8 }), X(9), 1.04, -18.8);
       L.chapelCandles = []; for (let i = 0; i < 7; i++) { const x = X(8.1 + i * .3); cyl(G, .03, .03, .25, M('#efe6d0', { r: .6 }), x, 1.2, -18.7, 6); const f = new THREE.Mesh(new THREE.SphereGeometry(.02, 6, 5), torchF); f.scale.y = 1.8; f.position.set(x, 1.36, -18.7); G.add(f); }
       lamp(L, G, X(9), 1.8, -18.2, { r: .01, i: .8, d: 7, c: '#ffd080', hex: 0xffc870 });
-      for (let k = 0; k < 4; k++) for (const s of [-1, 1]) { box(G, 2.4, .08, .5, woodD, X(9 + s * 2), .45, -16.4 + k * 1.4); box(G, 2.4, .6, .06, woodD, X(9 + s * 2), .75, -16.15 + k * 1.4); }
+      for (let k = 0; k < 4; k++) for (const s of [-1, 1]) KIT.row(G, 'painted_wooden_bench', X(9 + s * 2 - 1.2), X(9 + s * 2 + 1.2), 0, -16.4 + k * 1.4, Math.PI, { h: .9, d: .5 });
       // лекарская (запад)
       room(-21, -13, -10, -3, 3.4, stone, floorW, { E: [[-6.5, 1.2]] });
       const jarsT = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#2a1a10'; g.fillRect(0, 0, w, h); for (let r = 0; r < 4; r++) { g.fillStyle = '#4a3020'; g.fillRect(0, r * 64 + 58, w, 6); let x = 6; while (x < w - 20) { const jw = rnd(16, 30), jh = rnd(26, 46); g.fillStyle = ['#3a6a4a', '#8a6a3a', '#5a3a2a', '#c8c0a8', '#2a4a6a', '#6a2a2a'][Math.floor(Math.random() * 6)]; g.beginPath(); g.ellipse(x + jw / 2, r * 64 + 58 - jh / 2, jw / 2, jh / 2, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x + 4, r * 64 + 58 - jh + 8, 3, jh - 14); x += jw + rnd(2, 8); } }
@@ -93,7 +96,7 @@
       // кельи рыцарей (запад, юг от лекарской)
       room(-21, -13, -2, 9, 3.2, stone, floorW, { E: [[3, 1.2]] });
       wallZ(G, 2, X(-21), X(-15), 0, 3.2, stone, null, .4); wallX(G, X(-15), -2, 2, 0, 3.2, stone, [[-.6, .6]], .4); wallX(G, X(-15), 4.2, 9, 0, 3.2, stone, [[5.9, 7.1]], .4); wallZ(G, 4.2, X(-21), X(-15), 0, 3.2, stone, null, .4);
-      for (const [cz, id] of [[0, 'rowenCell'], [6.5, 'cell2']]) { box(G, 2.0, .4, .9, woodD, X(-19.6), .25, cz); box(G, 1.9, .12, .85, cloth, X(-19.6), .5, cz); box(G, .5, .6, .4, woodL, X(-17.8), .3, cz + 1.2); torch(X(-15.3), 1.9, cz - 1.3, -Math.PI / 2); }
+      for (const [cz, id] of [[0, 'rowenCell'], [6.5, 'cell2']]) { box(G, 2.0, .4, .9, woodD, X(-19.6), .25, cz); box(G, 1.9, .12, .85, cloth, X(-19.6), .5, cz); KIT.put(G, 'wooden_stool_01', X(-17.8), 0, cz + 1.2, cz, { h: .5 }); KIT.put(G, 'wooden_bucket_01', X(-20.6), 0, cz + 1.4, 1, { s: .8 }); torch(X(-15.3), 1.9, cz - 1.3, -Math.PI / 2); }
       box(G, .1, 1.2, .5, iron, X(-20.8), 1.3, -1.2); box(G, .3, .9, .1, M('#8a8a90', { m: .8, r: .3 }), X(-20.7), 1.0, 1.4);
       // конюшня (восток)
       room(14, 21, -8, 8, 4, MT('deckdark', 1.8, { c: '#a08060' }), M('#4a3a28', { r: 1 }), { W: [[0, 2.2]] });
@@ -117,9 +120,9 @@
       for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; if (Math.sin(a) < -.93) continue; const s = box(G, 1.55, 9, .6, stone, X(14 + Math.cos(a) * 4.2), 4.5, 15 + Math.sin(a) * 4.2); s.rotation.y = -a + Math.PI / 2; }
       box(G, 2.2, 6, .6, stone, X(14), 6.0, 10.8); box(G, 8.6, .2, 8.6, plank, X(14), 3.1, 15); const tr = new THREE.Mesh(new THREE.ConeGeometry(4.8, 4, 16), M('#2a2a32', { r: .7 })); tr.position.set(X(14), 11, 15); G.add(tr);
       // внутри — комната башни (видна через дверь)
-      L.chestM = box(G, .9, .55, .6, M('#4a2a1a', { r: .5 }), X(16.4), .3, 15); box(G, .92, .08, .62, M('#c9a050', { m: .8, r: .3 }), X(16.4), .6, 15);
+      L.chestM = KIT.put(G, 'treasure_chest', X(16.4), 0, 15, -Math.PI / 2, { w: .9, h: .62, d: .6 });
       box(G, 1.8, .5, 2.0, woodD, X(13), .3, 17.4); box(G, 1.7, .12, 1.9, M('#6a2a2a', { r: 1 }), X(13), .6, 17.4);
-      box(G, 1.0, .06, .7, woodL, X(12.2), .8, 12.8);
+      KIT.put(G, 'small_wooden_table_01', X(12.2), 0, 12.8, 0, { w: 1.0, h: .83, d: .7 });
       lamp(L, G, X(14), 2.6, 15, { r: .06, i: .7, d: 6, c: '#ffc070', hex: 0xffb860 });
       // внутренность башни — пол и тёмная стена изнутри
       { const fl = new THREE.Mesh(new THREE.CircleGeometry(4.0, 20), floorW); fl.rotation.x = -Math.PI / 2; fl.position.set(X(14), .035, 15); G.add(fl); }
@@ -127,7 +130,7 @@
       cyl(G, 1.0, 1.1, .9, stoneD, X(-2), .45, 2, 16); for (const dx of [-.8, .8]) box(G, .14, 2, .14, woodD, X(-2 + dx), 1.5, 2); box(G, 1.8, .12, .14, woodD, X(-2), 2.5, 2); L.blockers.push({ x: X(-2), z: 2, lv: 0, r: 1.2 }, { x: X(-2.7), z: 2, lv: 0 }, { x: X(-1.3), z: 2, lv: 0 });
       for (const [x, z] of [[-8, -8], [5, -8], [-8, 8], [5, 8], [10, 0]]) { cyl(G, .07, .1, 3, woodD, X(x), 1.5, z, 8); const f = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 6), torchF); f.scale.y = 1.6; f.position.set(X(x), 3.2, z); G.add(f); lamp(L, G, X(x), 3.3, z, { r: .01, i: .95, d: 9, c: '#ff9a4a', hex: 0xff9040 }); L.blockers.push({ x: X(x), z, lv: 0 }); }
       // телеги, бочки, сено у стены
-      for (let i = 0; i < 5; i++) cyl(G, .35, .35, .9, M('#5a3a22', { r: .7 }), X(-10 + i * .8), .45, 18.6, 12);
+      for (let i = 0; i < 5; i++) KIT.put(G, 'wine_barrel_01', X(-10 + i * .8), 0, 18.6, i * 1.3, { h: .9 }); KIT.put(G, 'wooden_crate_02', X(-6.0), 0, 18.7, .1, { s: 1 }); KIT.put(G, 'wooden_bucket_01', X(-6.9), 0, 18.0, .4, { s: .9 });
       { const c = new THREE.Group(); box(c, 2.6, .5, 1.4, woodL, 0, .8, 0); for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.TorusGeometry(.5, .07, 6, 14), woodD); w.position.set(0, .5, s * .75); c.add(w); } box(c, 1.8, .4, .6, straw, -.2, 1.25, 0); c.position.set(X(8), 0, 18); c.rotation.y = .4; G.add(c); flatten(G, c); L.blockers.push({ x: X(8), z: 18, lv: 0, r: 1.4 }, { x: X(7), z: 17.6, lv: 0 }, { x: X(9), z: 18.4, lv: 0 }); }
       // вход в подвал во дворе
       box(G, 2.2, .3, 2.2, stoneD, X(-8), .1, 13); L.cellarDoor = box(G, 1.4, .08, 1.4, woodD, X(-8), .28, 13); box(G, .16, .12, .3, iron, X(-8), .34, 13);
@@ -170,7 +173,7 @@
         zoyaF: Object.assign({}, LOOK.zoya, { coat: '#4a4a52', apron: false }),
         sevaF: { coat: '#2a3a5a', pants: '#2a2a2e', boots: true, coatTex: 'sack', hair: '#a87a4a', hairStyle: 'messy', skin: '#e8c0a0', glasses: true },
         margaretP: { female: true, coat: '#1a0e12', skirt: '#140a0e', hair: '#141012', hairStyle: 'bun', skin: '#f4e4e0', lips: '#8a1420', armPose: 'lap' },
-        knight: { coat: '#4a4c52', vest: '#6a6c72', pants: '#2a2a2e', boots: true, belt: '#3a2a1a', hairStyle: 'short', skin: '#dca888' }
+        knight: { coat: '#5a5c62', vest: '#6a6c72', pants: '#3a3a3e', boots: true, belt: '#3a2a1a', hairStyle: 'short', skin: '#dca888', tabard: '#d8d0bc' }   // сюрко поверх (passengers3d addRobe): не «пиджак»
       };
       L.np = {
         rowenP: N('rowenP', sit(-4.6, -17.9, '+z', .5), LK.rowenP),
@@ -196,7 +199,7 @@
       let sd = 1000; const XN = (place, look, bark, name, lv) => N('x' + (sd++), place, look, lv, { bark, name });
       L.extras = [XN(sit(-7, -15.0, '+z'), Object.assign({}, LK.knight, { hair: '#3a2a1a' }), 'knight', 'Рыцарь ордена'), XN(sit(-2, -15.0, '+z'), Object.assign({}, LK.knight, { hair: '#8a7a6a', beard: 'full', beardC: '#8a7a6a' }), 'knight', 'Рыцарь ордена'),
         XN(sit(-5, -13.1, '-z'), Object.assign({}, LK.knight, { hair: '#5a3a1a' }), 'knight', 'Рыцарь ордена'), XN(sit(0, -13.1, '-z'), Object.assign({}, LK.knight, { hair: '#2a2a2a', beard: 'moust', beardC: '#2a2a2a' }), 'knight', 'Рыцарь ордена'),
-        XN(stand(-1.6, 20.4, '-z'), Object.assign({}, LK.knight, { hat: 'greathelm', hair: 'none' }), 'guardF', 'Стражник'), XN(stand(1.6, 20.4, '-z'), Object.assign({}, LK.knight, { hat: 'greathelm', hair: 'none' }), 'guardF', 'Стражник'),
+        XN(stand(-1.6, 20.4, '-z'), Object.assign({}, LK.knight, { hat: 'greathelm', helmCol: '#8e949c', hair: 'none' }), 'guardF', 'Стражник'), XN(stand(1.6, 20.4, '-z'), Object.assign({}, LK.knight, { hat: 'greathelm', helmCol: '#8e949c', hair: 'none' }), 'guardF', 'Стражник'),
         XN(sit(-6.6, 17.75, '-z', .25), { coat: '#5a4a3a', pants: '#3a3028', hair: '#2a2a2a', hairStyle: 'messy', beard: 'full', beardC: '#2a2a2a', skin: '#c8a080', coatTex: 'sack' }, 'prisoner', 'Пленник', -1)];
       Object.values(L.np).forEach(n => L.blockers.push({ x: n.x, z: n.z, k: n, lv: n.lv || 0 }));
       L.extras.forEach(n => L.blockers.push({ x: n.x, z: n.z, k: n, lv: n.lv || 0 }));

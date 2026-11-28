@@ -34,7 +34,7 @@
       const snowM = M('#c8d0dc', { r: .9 });
       box(G, 140, .3, 140, snowM, X(0), -.16, 0);
       const fir = M('#0a100e', { r: 1 }), firS = M('#8a94a4', { r: 1 });
-      for (let i = 0; i < 140; i++) { const a = rnd(0, Math.PI * 2), r = rnd(26, 50), h = rnd(7, 16); const x = Math.cos(a) * r, z = Math.sin(a) * r; const c = new THREE.Mesh(new THREE.ConeGeometry(h * .26, h, 7), fir); c.position.set(X(x), h / 2, z); G.add(c); const s = new THREE.Mesh(new THREE.ConeGeometry(h * .18, h * .3, 7), firS); s.position.set(X(x), h * .84, z); G.add(s); }
+      { const tr = []; for (let i = 0; i < 140; i++) { const a = rnd(0, Math.PI * 2), r = rnd(26, 50); tr.push([X(Math.cos(a) * r), Math.sin(a) * r, rnd(7, 16)]); } WORLD.H.forest(G, tr, .6, 0, '#14201c'); }   // ельник Чернолесья
       // ---------- помощники ----------
       // skip — стороны, которые уже нарисованы соседним помещением (общая стена); с этой стороны кладётся тонкая облицовка своим материалом
       const room = (x0, x1, z0, z1, h, wall, floor, ceil, doors, skip) => {
@@ -45,7 +45,10 @@
         if (!skip.includes('E')) wallX(G, X(x1), z0, z1, 0, h, wall, g('E'), .2); else wallX(G, X(x1) - .115, z0 + .1, z1 - .1, 0, h, wall, g('E'), .02);
         box(G, x1 - x0, .06, z1 - z0, floor, X((x0 + x1) / 2), 0, (z0 + z1) / 2);
         if (ceil) box(G, x1 - x0, .1, z1 - z0, ceil, X((x0 + x1) / 2), h + .05, (z0 + z1) / 2);
+        const tt = k => skip.includes(k) ? .125 : .1;
+        WORLD.H.trim(G, X(x0), X(x1), z0, z1, .03, h, { N: g('N').map(([a, b]) => [X(a), X(b)]), S: g('S').map(([a, b]) => [X(a), X(b)]), W: g('W'), E: g('E') }, trimW, trimG, { N: tt('N'), S: tt('S'), W: tt('W'), E: tt('E') });
       };
+      const trimW = M('#2a1810', { r: .5 }), trimG = M('#b8954a', { m: .6, r: .35 });
       const candle = (x, y, z, s) => { s = s || 1; cyl(G, .018 * s, .018 * s, .16 * s, candleM, x, y + .08 * s, z, 6); const f = new THREE.Mesh(new THREE.SphereGeometry(.016 * s, 6, 5), flameM); f.scale.y = 1.9; f.position.set(x, y + .19 * s, z); G.add(f); };
       L.flames = [];
       // бра на стене: позолота + две свечи
@@ -92,20 +95,25 @@
       }
       for (const z of [-5.6, 5.6]) for (const x of [-6.6, -2.6, 2, 6.6]) if (!(z < 0 && x > -3 && x < 3.5)) sconce(X(x), z, z < 0 ? 0 : Math.PI, 2.5);
       // кресла и диванчики вдоль южной стены
-      for (const x of [-6.6, -1.5, 1.6, 7]) { box(G, .9, .45, .6, velvet, X(x), .3, 5.5); box(G, .9, .6, .12, velvet, X(x), .75, 5.78); box(G, 1.0, .06, .7, gold, X(x), .08, 5.5); }
+      // настоящая мебель (props3d.js): кресла и диваны, стулья, комод, шкаф, часы, кровати с балдахином
+      for (const x of [-6.6, 7]) KIT.put(G, 'ArmChair_01', X(x), 0, 5.45, Math.PI, { h: 1.05 });
+      for (const x of [-1.5, 1.6]) KIT.put(G, 'Sofa_01', X(x), 0, 5.5, Math.PI, { h: .85 });
+      KIT.put(G, 'vintage_grandfather_clock_01', X(-8.6), 0, 5.55, Math.PI, { h: 2.25 });
       // ---------- столовая ----------
       room(-8, 1, 6, 12, 3.4, damask, parquet, plaster, { N: [[-4, 1.6]] }, 'N');
-      box(G, 5.6, .08, 1.3, woodR, X(-3.5), .78, 9); for (const dx of [-2.6, 2.6]) for (const dz of [-.5, .5]) cyl(G, .05, .06, .76, woodD, X(-3.5 + dx), .38, 9 + dz, 8);
+      KIT.row(G, 'wooden_table_02', X(-6.3), X(-.7), 0, 9, 0, { h: .815, d: 1.25 });
       box(G, 5.4, .02, 1.36, M('#ece6d8', { r: .8 }), X(-3.5), .83, 9);
       L.forkSlot = null;
       for (let i = 0; i < 8; i++) for (const s of [-1, 1]) { const x = -6 + i * .72, z = 9 + s * .48; cyl(G, .12, .1, .02, M('#f4f0e8', { r: .2 }), X(x), .85, z, 18); box(G, .02, .01, .18, M('#d8dce4', { m: .9, r: .2 }), X(x - .16), .85, z); if (!(s === -1 && i === 6)) box(G, .02, .01, .18, M('#d8dce4', { m: .9, r: .2 }), X(x + .16), .85, z);
-        box(G, .44, .05, .44, woodR, X(x), .46, z + s * .55); box(G, .44, .55, .05, woodR, X(x), .75, z + s * .76); }
+        KIT.put(G, 'dining_chair_02', X(x), 0, z + s * .6, s < 0 ? 0 : Math.PI, { h: 1.0 }); }
       for (const x of [-5, -2]) { cyl(G, .06, .1, .5, gold, X(x), 1.08, 9, 10); for (let k = -1; k <= 1; k++) candle(X(x + k * .14), 1.34, 9, 1.2); lamp(L, G, X(x), 1.7, 9, { r: .01, i: .55, d: 4.5, c: '#ffc070', hex: 0xffb860 }); }
       // мольберт с планом рассадки
       { const t = canvasTex(256, 320, (g, w, h) => { g.fillStyle = '#ece4cc'; g.fillRect(0, 0, w, h); g.fillStyle = '#3a2a1a'; g.font = 'italic bold 20px Georgia'; g.textAlign = 'center'; g.fillText('Рассадка', w / 2, 30); g.strokeStyle = '#6a4a2a'; g.strokeRect(70, 50, 116, 240);
           const names = ['Гр. Маргарет', 'Г-н Мытарь', 'Кн. Веле', 'Г-жа Ольм', 'Бар. Светозарова', 'Г-н Тихон', 'Бар. Светозаров', 'Г-жа Нея']; g.font = '12px Georgia'; names.forEach((n, i) => { g.textAlign = 'right'; g.fillText(n, 66, 70 + i * 28); }); noise(g, w, h, 1500, .05); });
         const p = new THREE.Mesh(new THREE.PlaneGeometry(.55, .7), M('#ffffff', { map: t, r: .8 })); p.position.set(X(-6.6), 1.35, 6.95); p.rotation.x = -.15; G.add(p); for (const dx of [-.22, .22]) { const l = box(G, .03, 1.5, .03, woodD, X(-6.6 + dx), .75, 7.05); l.rotation.x = -.15; } }
-      box(G, 1.4, 1.0, .5, woodR, X(-7.5), .5, 11.4); box(G, 1.4, .05, .55, gold, X(-7.5), 1.02, 11.4);
+      KIT.put(G, 'GothicCommode_01', X(-7.5), 0, 11.6, Math.PI, { w: 1.4, h: 1.05, d: .55 });
+      KIT.put(G, 'vintage_cabinet_01', X(-1.0), 0, 11.62, Math.PI, { h: 2.15, d: .6 });
+      KIT.put(G, 'brass_candleholders', X(-7.5), 1.05, 11.6, Math.PI, { s: .7 });
       // ---------- библиотека ----------
       room(1, 8, 6, 12, 3.4, panelM, parquet, plaster, { N: [[5, 1.4]] }, 'NW');
       const booksT = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#1a1008'; g.fillRect(0, 0, w, h); for (let row = 0; row < 4; row++) { let x = 4; const y0 = row * 64; g.fillStyle = '#3a2412'; g.fillRect(0, y0 + 58, w, 6); while (x < w - 6) { const bw = rnd(8, 20), bh = rnd(38, 54); g.fillStyle = ['#5a1a14', '#1a2a4a', '#2a3a1a', '#4a3a1a', '#3a1a3a', '#6a5a3a'][Math.floor(Math.random() * 6)]; g.fillRect(x, y0 + 58 - bh, bw - 1, bh); g.fillStyle = 'rgba(220,180,90,.6)'; g.fillRect(x + 2, y0 + 58 - bh + 6, bw - 5, 2); g.fillRect(x + 2, y0 + 58 - 10, bw - 5, 2); x += bw; } } noise(g, w, h, 2000, .06); });
@@ -120,9 +128,10 @@
       { const t = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#5a1418'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9a050'; g.lineWidth = 6; g.strokeRect(14, 14, w - 28, h - 28); g.lineWidth = 2; g.strokeRect(30, 30, w - 60, h - 60); g.fillStyle = '#2a1a3a'; g.beginPath(); g.ellipse(w / 2, h / 2, 60, 40, 0, 0, 7); g.fill(); noise(g, w, h, 3000, .1); });
         const r = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.6), M('#ffffff', { map: t, r: 1 })); r.rotation.x = -Math.PI / 2; r.position.set(X(4.5), .035, 9.3); G.add(r); }
       L.blood = new THREE.Mesh(new THREE.CircleGeometry(.55, 20), M('#3a0406', { r: .25, m: .1 })); L.blood.rotation.x = -Math.PI / 2; L.blood.scale.y = .7; L.blood.position.set(X(4.2), .04, 9.6); G.add(L.blood);
-      box(G, 1.3, .06, .8, woodR, X(3.0), .76, 7.4); for (const dx of [-.55, .55]) box(G, .06, .74, .7, woodD, X(3.0 + dx), .37, 7.4);
+      KIT.put(G, 'small_wooden_table_01', X(3.0), 0, 7.4, 0, { w: 1.3, h: .79, d: .8 }); KIT.put(G, 'gallinera_chair', X(3.0), 0, 6.75, Math.PI, { h: 1.03 });
+      KIT.put(G, 'mantel_clock_01', X(7.55), 1.63, 9, -Math.PI / 2, { s: 1.3 });
       L.ledger = box(G, .34, .06, .26, M('#3a2a1a', { r: .6 }), X(3.0), .82, 7.4);
-      for (const [x, z, ry] of [[6.3, 7.4, -.6], [6.3, 10.8, -2.4]]) { const a = new THREE.Group(); box(a, .8, .45, .75, velvet, 0, .3, 0); box(a, .8, .7, .15, velvet, 0, .75, -.33); for (const s of [-1, 1]) box(a, .12, .55, .7, velvet, s * .36, .5, 0); a.position.set(X(x), 0, z); a.rotation.y = ry; G.add(a); flatten(G, a); }
+      for (const [x, z, ry] of [[6.3, 7.4, -.6], [6.3, 10.8, -2.4]]) KIT.put(G, 'ArmChair_01', X(x), 0, z, ry, { h: 1.05 });
       lamp(L, G, X(3.0), 1.2, 7.4, { r: .03, i: .6, d: 4, c: '#ffd890', hex: 0xffd090 }); cyl(G, .07, .09, .05, gold, X(2.75), .81, 7.25, 10); candle(X(2.75), .83, 7.25, 1.3);
       // ---------- оранжерея: стекло, пальмы, лунный свет ----------
       const OX0 = 8, OX1 = 18, OZ0 = -7, OZ1 = 7, OH = 5;
@@ -150,17 +159,17 @@
       room(-11, -8, -6, 6, 3.2, damask, parquet, plaster, { W: [[-3, .9], [3, .9]], E: [[0, 1.6]] }, 'E');
       room(-18, -11, -6, 0, 3.2, M('#3a4a5a', { r: .8 }), parquet, plaster, { E: [[-3, .9]] }, 'E'); room(-18, -11, 0, 6, 3.2, M('#4a3a4a', { r: .8 }), parquet, plaster, { E: [[3, .9]] }, 'EN');
       for (const z of [-4.5, 0, 4.5]) sconce(X(-10.85), z, Math.PI / 2, 2.2);
-      for (const z0 of [-6, 0]) { const cz = z0 + 3; box(G, 2.0, .5, 2.4, velvet, X(-16.5), .35, cz); box(G, 2.0, .3, .3, M('#efe6d8', { r: .8 }), X(-16.5), .7, cz - 1); for (const [dx, dz] of [[-.95, -1.15], [.95, -1.15], [-.95, 1.15], [.95, 1.15]]) cyl(G, .04, .04, 2.4, woodD, X(-16.5 + dx), 1.2, cz + dz, 8); box(G, 2.1, .1, 2.5, velvet, X(-16.5), 2.4, cz);
-        box(G, 1.2, 2.0, .6, woodD, X(-13), 1.0, z0 + .4); lamp(L, G, X(-14.5), 2.6, cz, { r: .05, i: .5, d: 4.5, c: '#ffc070', hex: 0xffb860 }); L.blockers.push({ x: X(-16.5), z: cz, lv: 0, r: 1.2 }, { x: X(-16.5), z: cz - .8, lv: 0 }, { x: X(-16.5), z: cz + .8, lv: 0 }); }
+      for (const z0 of [-6, 0]) { const cz = z0 + 3; KIT.put(G, 'GothicBed_01', X(-16.5), 0, cz, 0, { w: 2.0, d: 2.5, h: 1.7 }); KIT.put(G, 'ClassicNightstand_01', X(-17.75), 0, cz - 1.0, 0, { h: .65 });
+        KIT.put(G, 'GothicCabinet_01', X(-13), 0, z0 + .45, 0, { w: 1.3, h: 2.1, d: .65 }); lamp(L, G, X(-14.5), 2.6, cz, { r: .05, i: .5, d: 4.5, c: '#ffc070', hex: 0xffb860 }); L.blockers.push({ x: X(-16.5), z: cz, lv: 0, r: 1.2 }, { x: X(-16.5), z: cz - .8, lv: 0 }, { x: X(-16.5), z: cz + .8, lv: 0 }); }
       { const t = texSign('Светозаровы', 'барон и баронесса', { bg: '#2a1a12', fg: '#e6c27a', size: 40 }); const p = new THREE.Mesh(new THREE.PlaneGeometry(.5, .16), M('#ffffff', { map: t, r: .6 })); p.position.set(X(-10.88), 1.6, -3.7); p.rotation.y = Math.PI / 2; G.add(p); }
       // ---------- кухня изгнанников ----------
       room(-8, 1, -12, -6, 3.2, stoneM, stoneM, M('#3a3028', { r: .9 }), { S: [[-4, 1.0]] }, 'S');
       box(G, 2.4, 1.4, 1.0, M('#6a5a4a', { r: .9 }), X(-6.5), .7, -11.4); box(G, 1.4, .8, .3, black, X(-6.5), .5, -10.88);
       L.fireK = box(G, 1.0, .4, .04, M('#ff8a3a', { e: '#ff6a1a', ei: 2 }), X(-6.5), .35, -10.85);
       lamp(L, G, X(-6.5), .9, -10.4, { r: .01, i: .9, d: 6, c: '#ff9a4a', hex: 0xff8a3a });
-      box(G, 3.0, .08, 1.0, M('#8a6a4a', { r: .7 }), X(-3), .82, -8.6); for (const dx of [-1.4, 1.4]) for (const dz of [-.4, .4]) box(G, .08, .8, .08, woodD, X(-3 + dx), .4, -8.6 + dz);
+      KIT.row(G, 'wooden_table_02', X(-4.5), X(-1.5), 0, -8.6, 0, { h: .86, d: 1.0 });
       for (let i = 0; i < 6; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.14, .12, .1, 14), M('#a8683a', { m: .7, r: .35 })); p.rotation.x = Math.PI / 2; p.position.set(X(-5.2 + i * .5), 1.9, -11.85); G.add(p); }
-      for (const [x, z] of [[-1, -11.3], [-.3, -11.3]]) cyl(G, .32, .32, .9, woodD, X(x), .45, z, 12);
+      for (const [x, z] of [[-1, -11.3], [-.25, -11.3]]) KIT.put(G, 'wine_barrel_01', X(x), 0, z, x * 2, { h: .9 }); KIT.put(G, 'wooden_bucket_01', X(.4), 0, -10.6, .3, { s: .9 });
       for (let i = 0; i < 8; i++) cyl(G, .08, .1, .06, M('#d8d0c0', { r: .4 }), X(-4 + i * .3 + rnd(-.05, .05)), .87, -8.6 + rnd(-.3, .3), 12);
       lamp(L, G, X(-3), 2.6, -8.6, { r: .06, i: .6, d: 5, c: '#ffc070', hex: 0xffb860, hang: .3 });
       // ---------- вестибюль: парадная лестница, портрет мастера, двери в ночь ----------
@@ -171,6 +180,7 @@
         const p = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.3), M('#ffffff', { map: t, r: .7 })); p.position.set(X(1.14), 2.3, -9.2); p.rotation.y = Math.PI / 2; G.add(p); box(G, .06, 1.46, 1.16, gold, X(1.1), 2.3, -9.2); }
       for (const x of [3.6, 5.4]) { const d = box(G, .8, 2.4, .08, woodR, X(x), 1.2, -12.4); d.rotation.y = x < 4.5 ? .9 : -.9; d.position.x = X(x + (x < 4.5 ? -.35 : .35)); }
       lamp(L, G, X(4.5), 3.1, -9, { r: .1, i: .8, d: 7, c: '#ffd0a0', hex: 0xffcf98, hang: .3 }); sconce(X(7.85), -9, -Math.PI / 2, 2.3);
+      KIT.put(G, 'vintage_grandfather_clock_01', X(7.6), 0, -7.0, -Math.PI / 2, { h: 2.25 }); KIT.put(G, 'ornate_mirror_01', X(7.94), 1.75, -10.6, -Math.PI / 2, { s: 1.6, hang: true });
       // снаружи у дверей: карета конвоя
       { const c = new THREE.Group(); box(c, 2.2, 1.5, 1.4, black, 0, 1.3, 0); box(c, 2.3, .1, 1.5, goldD, 0, 2.1, 0); for (const s of [-1, 1]) for (const dx of [-.8, .8]) { const w = new THREE.Mesh(new THREE.TorusGeometry(.42, .05, 6, 16), black); w.position.set(dx, .45, s * .75); c.add(w); } const lilyT = canvasTex(64, 64, (g) => { g.fillStyle = '#141014'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#efe8d8'; g.beginPath(); g.moveTo(32, 8); g.quadraticCurveTo(44, 30, 32, 54); g.quadraticCurveTo(20, 30, 32, 8); g.fill(); g.beginPath(); g.ellipse(32, 32, 8, 5, 0, 0, 7); g.fillStyle = '#1a3a6a'; g.fill(); });
         const l = new THREE.Mesh(new THREE.PlaneGeometry(.5, .5), M('#ffffff', { map: lilyT })); l.position.set(0, 1.4, .71); c.add(l); box(c, .4, .3, .02, M('#3a3a3a', { m: .6 }), .6, 1.6, .71); c.position.set(X(4.5), 0, -16.2); c.rotation.y = Math.PI; G.add(c); flatten(G, c); }

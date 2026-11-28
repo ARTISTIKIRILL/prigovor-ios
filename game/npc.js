@@ -244,55 +244,116 @@
     return st;
   };
 
-  // анимация: дыхание, моргание, взгляд, жесты, шаг
+  // анимация v2 — «как человек, а не робот»: у каждого свой ритм (seed), всё на плавных шумах, а не на чистых синусах.
+  // Стоя: перенос веса с ноги на ногу (таз наклоняется, свободное колено сгибается, корпус компенсирует), дыхание грудью
+  // и плечами, руки чуть «плавают». Взгляд: пружина с саккадами, корпус доворачивается за головой на четверть.
+  // Разговор: жесты-«удары» на ритм речи, кивки и наклоны головы. Шаг: колено сгибается в переносе, таз опускается
+  // в широкой фазе, плечи против таза, руки против ног, голова гасит качку.
+  const nz = (t, s) => Math.sin(t * 1.0 + s) * .5 + Math.sin(t * 2.31 + s * 1.7) * .3 + Math.sin(t * 4.13 + s * 2.9) * .2;   // гладкий «шум» −1…1
+  const damp = (cur, want, k, dt) => cur + (want - cur) * (1 - Math.exp(-k * dt));
+  function init(st) {
+    st.seed = Math.random() * 100; st.rate = .85 + Math.random() * .3;
+    st.b0 = { tx: st.torso.rotation.x, ty: st.torso.rotation.y, tz: st.torso.rotation.z, hx: st.head.rotation.x, hz: st.head.rotation.z, rz: st.root.rotation.z };
+    st.gl = 0; st.glP = 0; st.glT = 1 + Math.random() * 3; st.bob = 0; st.ws = 0;
+  }
   window.animHuman = function (st, dt, px, pz, talking, speed) {
-    st.t += dt;
-    st.torso.scale.y = 1 + Math.sin(st.t * (st.sleep ? 1.3 : 1.8)) * .008;
+    if (!st.b0) init(st);
+    dt = Math.min(dt, .1);
+    st.t += dt; const t = st.t * st.rate, sd = st.seed, b0 = st.b0;
+    const breath = Math.sin(st.t * (st.sleep ? 1.25 : 1.65) + sd);
+    st.torso.scale.y = 1 + breath * .004;
     if (!st.sleep && st.lids) {
       st.blink -= dt;
       const closed = st.blink < .12 && st.blink > 0;
       st.lids.forEach(l => { l.scale.y = closed ? 1.9 : .95; });
-      if (st.blink <= 0) st.blink = 2.5 + Math.random() * 3.5;
+      if (st.blink <= 0) st.blink = Math.random() < .2 ? .25 : 2 + Math.random() * 4;   // иногда моргает дважды
     }
+    let bob = 0, tz = b0.tz, tx = b0.tx + breath * .012, ty = b0.ty, hz = b0.hz, rz = b0.rz;
+    let walking = false;
     if (st.stand) {
-      // шаг: частота растёт со скоростью, шаг длиннее; колено сгибается, когда нога идёт вперёд
-      const sp = speed || 0; st.walk = (st.walk || 0) + dt * (sp > 0 ? 2.4 + sp * 2.3 : 0);
-      st.wk = (st.wk || 0) + ((sp > 0 ? 1 : 0) - (st.wk || 0)) * Math.min(1, dt * 6);   // плавный старт и остановка
-      const amp = Math.min(.6, .3 + sp * .2) * st.wk;
+      const sp = speed || 0;
+      st.walk = (st.walk || 0) + dt * (sp > 0 ? 2.5 + sp * 2.2 : 0);
+      st.wk = damp(st.wk || 0, sp > 0 ? 1 : 0, 7, dt);
+      // перенос веса: долго стоит на одной ноге, потом переминается (tanh — «держит» позу, а не качается маятником)
+      const wsT = Math.tanh(Math.sin(t * .16 + sd) * 3 + nz(t * .2, sd) * .8);
+      st.ws = damp(st.ws, wsT, 1.5, dt);
+      const idle = 1 - st.wk, ws = st.ws * idle;
+      const amp = Math.min(.62, .32 + sp * .2) * st.wk, ph = st.walk;
       st.legs.forEach((l, i) => {
-        const ph = st.walk + (i ? Math.PI : 0);
-        l.leg.rotation.x = -Math.sin(ph) * amp;
-        l.knee.rotation.x = Math.max(0, Math.cos(ph)) * amp * 1.5 + .04 * st.wk;
+        const s = i ? -1 : 1, p = ph + (i ? Math.PI : 0);
+        const swing = -Math.sin(p) * amp;
+        const kneeW = Math.pow(.5 + .5 * Math.cos(p - .35), 2) * amp * 1.7 + .05 * st.wk;
+        // стоя: нога «без веса» сгибается и чуть выносится вперёд
+        const free = Math.max(0, -ws * s);
+        l.leg.rotation.x = swing - free * .1;
+        l.knee.rotation.x = kneeW + free * .2 + .02 * idle;
+        l.leg.rotation.z = s * ws * .025;
       });
+      bob = Math.cos(ph * 2) * amp * .028 - Math.abs(ws) * .012;
+      rz = b0.rz + Math.sin(ph) * amp * .03 + ws * .022;
+      tz = b0.tz - ws * .035 - Math.sin(ph) * amp * .02;
+      ty = b0.ty - Math.sin(ph) * amp * .16;
+      hz = b0.hz - (rz - b0.rz) * .85 - (tz - b0.tz) * .5;
       if (st.wk > .02) {
-        st.arms.forEach((a, i) => { a.sh.rotation.x = Math.sin(st.walk + (i ? 0 : Math.PI)) * amp * .7; a.el.rotation.x = -.25 - amp * .35; a.sh.rotation.z = (i ? -1 : 1) * .06; });
-        st.root.position.y = (Math.abs(Math.cos(st.walk)) - .5) * amp * .05;
-        st.torso.rotation.y = Math.sin(st.walk) * amp * .12;
-        st.root.rotation.z = Math.sin(st.walk) * amp * .025;
-        if (sp > 0) return;
+        walking = sp > 0;
+        st.arms.forEach((a, i) => {
+          const p = ph + (i ? 0 : Math.PI), fw = Math.sin(p);
+          const bx = st.base[i].sx, bz = st.base[i].sz, be = st.base[i].ex;
+          a.sh.rotation.x = bx * (1 - st.wk) + fw * amp * .62 * st.wk;
+          a.sh.rotation.z = bz * (1 - st.wk) + (i ? -1 : 1) * .07 * st.wk;
+          a.el.rotation.x = be * (1 - st.wk) + (-.22 - Math.max(0, fw) * amp * .55) * st.wk;
+        });
       }
-      st.root.rotation.z = Math.sin(st.t * .6) * .008;
+    } else {
+      // сидя: дыхание, иногда ёрзает — корпус чуть уводит в сторону
+      const shift = nz(t * .12, sd);
+      tz = b0.tz + shift * .02; ty = b0.ty + nz(t * .09, sd + 3) * .04;
     }
+    st.root.position.y += bob - st.bob; st.bob = bob;
+    st.root.rotation.z = rz;
+    st.torso.rotation.z = tz; st.torso.rotation.x = tx;
+    if (walking) { st.torso.rotation.y = ty; st.head.rotation.z = hz; st.head.rotation.y = damp(st.head.rotation.y, 0, 4, dt); return; }
+    // взгляд: на героя, если близко или разговор; иначе — сам по себе, с саккадами (резкий перевод взгляда и пауза)
     const r = st.root, dx = px - r.position.x, dz = pz - r.position.z, d = Math.hypot(dx, dz);
-    let target = 0, targetP = 0;
+    let target = 0, targetP = 0, k = 5;
     if (!st.sleep && (d < 3.2 || talking)) {
       let a = Math.atan2(dx, dz) - r.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
-      target = Math.max(-1.1, Math.min(1.1, a));
+      target = Math.max(-1.25, Math.min(1.25, a));
       targetP = Math.max(-.35, Math.min(.35, -Math.atan2(.4, d) * .6));
-    } else if (!st.sleep) target = Math.sin(st.t * .23) * .35;
-    st.look += (target - st.look) * Math.min(1, dt * 3);
-    st.lookP += (targetP - st.lookP) * Math.min(1, dt * 3);
-    if (!st.sleep) { st.head.rotation.y = st.look; st.head.rotation.x = st.lookP + (talking ? Math.sin(st.t * 7) * .04 : 0); }
-    if (st.mouth) st.mouth.scale.y = talking ? 1 + Math.abs(Math.sin(st.t * 13)) * 2.5 : 1;
-    st.talk += ((talking ? 1 : 0) - st.talk) * Math.min(1, dt * 4);
+      if (talking) { target += nz(t * .7, sd + 5) * .06; }
+      else { st.glT -= dt; if (st.glT <= 0) { st.glT = 1.5 + Math.random() * 3.5; st.gl = Math.random() < .55 ? 0 : (Math.random() - .5) * .9; st.glP = (Math.random() - .45) * .2; } target += st.gl * .5; targetP += st.glP * .5; }
+    } else if (!st.sleep) {
+      st.glT -= dt;
+      if (st.glT <= 0) { st.glT = 2 + Math.random() * 5; st.gl = (Math.random() - .5) * 1.3; st.glP = (Math.random() - .5) * .3; }
+      target = st.gl; targetP = st.glP; k = 3.5;
+    }
+    st.look = damp(st.look, target, k, dt);
+    st.lookP = damp(st.lookP, targetP, k, dt);
+    st.talk = damp(st.talk, talking ? 1 : 0, 4, dt);
+    if (!st.sleep) {
+      // корпус берёт на себя четверть поворота: голова не выкручивается на 70° при неподвижных плечах
+      const tw = st.stand ? .28 : .18;
+      st.torso.rotation.y = ty + st.look * tw;
+      const nod = st.talk * (Math.sin(t * 2.2 + sd) * .035 + nz(t * 3.1, sd + 1) * .025);
+      st.head.rotation.y = st.look * (1 - tw) + nz(t * .5, sd + 2) * .025;
+      st.head.rotation.x = b0.hx + st.lookP + nod + nz(t * .4, sd + 4) * .02;
+      st.head.rotation.z = hz + st.talk * nz(t * .6, sd + 6) * .06 + nz(t * .3, sd + 7) * .015;
+    }
+    if (st.mouth) st.mouth.scale.y = talking ? 1 + Math.max(0, nz(t * 9, sd)) * 3 : 1;
+    // руки: лёгкое «плавание» в покое; при разговоре — жесты на ритм речи (огибающая + удары), ведущая рука одна
+    const lead = (sd | 0) % 2;
     st.arms.forEach((a, i) => {
-      const b = st.base[i], k = st.talk * (i === 1 ? 1 : .35);
-      // жест при разговоре: предплечье не поднимаем выше груди (у сидящих руки уже согнуты — кисть уходила в лицо)
-      const sh = b.sx - k * (.2 + .12 * Math.sin(st.t * 3.1 + i));
-      let el = b.ex - k * (.45 + .22 * Math.sin(st.t * 4.3 + i * 2));
+      const b = st.base[i], kk = st.talk * (i === lead ? 1 : .4);
+      const beat = Math.pow(Math.max(0, nz(t * 2.6, sd + i * 9)), 1.5);
+      const env = .55 + .45 * nz(t * .45, sd + i * 4);
+      const idleSw = nz(t * .35, sd + i * 3);
+      const sh = b.sx + idleSw * .03 - breath * .006 - kk * env * (.18 + .25 * beat);
+      let el = b.ex - .04 + idleSw * .04 - kk * env * (.4 + .35 * beat);
       const lim = Math.min(-1.75, b.sx + b.ex);
       if (sh + el < lim) el = lim - sh;
       a.sh.rotation.x = sh; a.el.rotation.x = el;
+      a.sh.rotation.z = (b.sz || 0) + a.sd * (.02 * breath * .3 + kk * env * .1 * beat);
+      a.sh.rotation.y = (b.sy || 0) - a.sd * kk * env * .15;
     });
   };
 })();

@@ -37,7 +37,10 @@
         if (!skip.includes('E')) wallX(G, X(x1), z0, z1, y0, h, wall, gp('E'), .4);
         box(G, x1 - x0, .06, z1 - z0, floor, X((x0 + x1) / 2), y0, (z0 + z1) / 2);
         box(G, x1 - x0, .2, z1 - z0, white, X((x0 + x1) / 2), y0 + h + .1, (z0 + z1) / 2);
+        const tt = k => skip.includes(k) ? 0 : .2;
+        WORLD.H.trim(G, X(x0), X(x1), z0, z1, y0 + .03, h, { N: gp('N').map(([a, b]) => [X(a), X(b)]), S: gp('S').map(([a, b]) => [X(a), X(b)]), W: gp('W'), E: gp('E') }, trimN, trimNG, { N: tt('N'), S: tt('S'), W: tt('W'), E: tt('E'), open: skip });
       };
+      const trimN = M('#e8e2d4', { r: .4 }), trimNG = M('#d8b060', { m: .7, r: .3 });
       const lilyT = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#f8f6f0'; g.fillRect(0, 0, w, h); g.fillStyle = '#d8b060'; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10);
         g.fillStyle = '#f0e6c8'; g.beginPath(); g.moveTo(w / 2, 50); g.quadraticCurveTo(w / 2 + 34, 110, w / 2, 170); g.quadraticCurveTo(w / 2 - 34, 110, w / 2, 50); g.fill(); g.strokeStyle = '#c8a050'; g.lineWidth = 3; g.stroke();
         g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(w / 2, 110, 18, 11, 0, 0, 7); g.fill(); g.fillStyle = '#3a6aa8'; g.beginPath(); g.arc(w / 2, 110, 8, 0, 7); g.fill(); g.fillStyle = '#101820'; g.beginPath(); g.arc(w / 2, 110, 3.5, 0, 7); g.fill();
@@ -95,7 +98,7 @@
       { const b = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 4), bM); b.position.set(X(-19.7), 2.1, 3); b.rotation.y = Math.PI / 2; G.add(b); }
       box(G, .8, 1.1, .6, woodW, X(-14), .55, 3); const bk = box(G, 1.0, .12, .7, M('#f8f4ea', { r: .7 }), X(-14), 1.2, 3); bk.rotation.x = -.25; box(G, 1.05, .04, .74, gold, X(-14), 1.14, 3);
       L.blockers.push({ x: X(-14), z: 3, lv: 0 });
-      box(G, 2.4, .08, 1.0, woodW, X(-11), .82, 5.6); for (let i = 0; i < 10; i++) { const p = box(G, .22, .005, .3, M('#f2ead8', { r: .9 }), X(-11.9 + rnd(0, 1.8)), .865 + i * .004, 5.6 + rnd(-.3, .3)); p.rotation.y = rnd(-.4, .4); }
+      KIT.row(G, 'small_wooden_table_01', X(-12.2), X(-9.8), 0, 5.6, 0, { h: .84, d: 1.0 }); for (let i = 0; i < 10; i++) { const p = box(G, .22, .005, .3, M('#f2ead8', { r: .9 }), X(-11.9 + rnd(0, 1.8)), .865 + i * .004, 5.6 + rnd(-.3, .3)); p.rotation.y = rnd(-.4, .4); }
       lamp(L, G, X(-14), 4.6, 3, { r: .06, i: .55, d: 9, c: '#fffaf0', hex: 0xfff8ee });
       // ---------- казна (восток) ----------
       room(8, 20, -12, -2, 6, marble, floorM, {}, 'W');

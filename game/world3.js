@@ -95,9 +95,22 @@
       // трапезная
       house(FP.ref, 3.0, logM, [['S', -8.5, .9]]);
       for (const x of [-11.5, -9.5, -7.5, -5.5]) win(x, 1.6, -10.12, Math.PI); for (const x of [-11.5, -6.5]) win(x, 1.6, -2.88, 0);
-      box(G, 6.2, .08, 1.0, woodL, MX - 8.5, .78, -6.5); for (const dz of [-.85, .85]) box(G, 6.2, .06, .32, woodL, MX - 8.5, .45, -6.5 + dz);
-      for (const x of [-11.2, -8.5, -5.8]) { box(G, .1, .74, .8, woodD, MX + x, .37, -6.5); }
-      box(G, 1.6, 2.2, 1.6, whiteM, MX - 5.1, 1.1, -8.9); box(G, 1.1, .3, 1.1, M('#d8d2c8', { r: .9 }), MX - 5.1, 2.35, -8.9); cyl(G, .18, .2, .9, whiteM, MX - 5.1, 2.9, -8.9, 10);
+      // настоящая мебель (props3d.js): стол из пяти столов, скамьи, бочки, вёдра, посуда, подсвечники
+      KIT.row(G, 'wooden_table_02', MX - 11.6, MX - 5.4, 0, -6.5, 0, { h: .8, d: .95 });
+      for (const dz of [-.85, .85]) KIT.row(G, 'wooden_table_02', MX - 11.5, MX - 5.5, 0, -6.5 + dz, 0, { h: .46, d: .4, free: true });
+      for (const [x, dz] of [[-10.6, -.2], [-9.1, .25], [-7.6, -.25], [-6.2, .2]]) KIT.put(G, 'wooden_bowl_01', MX + x, .81, -6.5 + dz, x, { s: .8 });
+      for (const x of [-9.9, -7.0]) KIT.put(G, 'wooden_candlestick', MX + x, .81, -6.5, 0, { s: 1.1 });
+      KIT.put(G, 'wine_barrel_01', MX - 12.2, 0, -9.2, .4, { h: .85 }); KIT.put(G, 'wooden_bucket_01', MX - 11.4, 0, -9.4, 1, { s: .9 }); KIT.put(G, 'wooden_bucket_01', MX - 6.4, 0, -9.4, 2.2, { s: .85 });
+      L.blockers.push({ x: MX - 12.2, z: -9.2, lv: 0, r: .45 });
+      // русская печь: цоколь, тело, карниз, перекрыша, горнило-арка с шестком, печурки (вместо белого куба)
+      const rstove = (x, z, w, h, ry, ob) => { const g = new THREE.Group(); const sm = M('#e4ddd0', { r: .95 }), dk = M('#16110e', { r: 1 }), bs = M('#a89e8e', { r: .95 });
+        box(g, w + .12, .2, w + .12, bs, 0, .1, 0); box(g, w, h - .52, w, sm, 0, .2 + (h - .72) / 2, 0); box(g, w + .1, .1, w + .1, sm, 0, h - .47, 0); box(g, w * .74, .34, w * .74, sm, 0, h - .25, 0);
+        const oh = w * .26, ow = w * .42; box(g, ow, oh, .06, dk, 0, ob + oh / 2, w / 2 + .004);
+        const ar = new THREE.Mesh(new THREE.CylinderGeometry(ow / 2, ow / 2, .06, 18, 1, false, Math.PI / 2, Math.PI), dk); ar.rotation.x = Math.PI / 2; ar.position.set(0, ob + oh, w / 2 + .004); g.add(ar);
+        box(g, w * .62, .06, .2, sm, 0, ob - .03, w / 2 + .1);
+        for (const sd of [-1, 1]) box(g, .14, .12, .04, dk, sd * w * .3, ob + oh + ow / 2 + .25, w / 2 + .004);
+        g.position.set(x, 0, z); g.rotation.y = ry; G.add(g); return g; };
+      rstove(MX - 5.1, -8.9, 1.6, 2.3, 0, .34); cyl(G, .18, .2, .9, whiteM, MX - 5.1, 2.9, -8.9, 10);
       L.refFire = box(G, .5, .4, .05, M('#ff8a3a', { e: '#ff6a1a', ei: 2 }), MX - 5.1, .55, -8.08);
       // люк в ледник
       box(G, 1.2, .05, 1.0, M('#3a2818', { r: .7 }), MX - 11, .045, -7.8); box(G, 1.3, .07, .1, ironM, MX - 11, .05, -7.3); box(G, 1.3, .07, .1, ironM, MX - 11, .05, -8.3);
@@ -139,7 +152,7 @@
       lamp(L, G, MX + 11.5, 2.4, -7.2, { r: .06, i: 1.1, d: 8, c: '#ffc070', hex: 0xffc070 });
       box(G, .5, 1.1, .4, woodD, MX + 8, .55, -7.25); box(G, .55, .05, .45, woodL, MX + 8, 1.12, -7.25);
       // ризница: сундуки, облачения, опрокинутый подсвечник, коврик над люком
-      box(G, 1.2, .7, .6, woodD, MX + 10.6, .35, -2.6); box(G, 1.2, .7, .6, woodD, MX + 12.6, .35, -4.0);
+      KIT.put(G, 'treasure_chest', MX + 10.6, 0, -2.6, 0, { w: 1.2, h: .7, d: .6 }); KIT.put(G, 'treasure_chest', MX + 12.6, 0, -4.0, Math.PI, { w: 1.2, h: .7, d: .6 });
       box(G, .06, 1.4, .9, M('#d8c890', { r: .7 }), MX + 13.25, 1.4, -2.9);
       L.candle = cyl(G, .05, .09, 1.0, gold, MX + 11.2, .1, -3.4, 10); L.candle.rotation.z = Math.PI / 2;
       L.blood = new THREE.Mesh(new THREE.CircleGeometry(.12, 10), M('#4a0a08', { r: .4 })); L.blood.rotation.x = -Math.PI / 2; L.blood.position.set(MX + 11.5, .04, -3.3); G.add(L.blood);
@@ -149,7 +162,7 @@
       // кельи: четыре комнаты в один ряд
       house(FP.cells, 2.6, logM, [-12.5, -9.5, -6.5, -3.5].map(c => ['N', c, .8]), { rise: 1.3 });
       for (const x of [-11, -8, -5]) wallX(G, MX + x, 1, 5, 0, 2.6, logM, null, .16);
-      for (const c of [-12.5, -9.5, -6.5, -3.5]) { box(G, 2.3, .4, .6, woodL, MX + c, .2, 4.4); box(G, 2.1, .1, .55, M('#a89878', { r: 1 }), MX + c, .45, 4.4); box(G, .5, .7, .4, woodD, MX + c + .9, .35, 1.6); iconCorner(MX + c - 1.3, 4.88, Math.PI * .85); win(c, 1.5, 5.12, 0); lamp(L, G, MX + c, 2.2, 3, { r: .04, i: .35, d: 3.2, c: '#ffb060', hex: 0xffb060 }); }
+      for (const c of [-12.5, -9.5, -6.5, -3.5]) { box(G, 2.3, .4, .6, woodL, MX + c, .2, 4.4); box(G, 2.1, .1, .55, M('#a89878', { r: 1 }), MX + c, .45, 4.4); KIT.put(G, 'small_wooden_table_01', MX + c + .9, 0, 1.6, Math.PI, { w: .6, h: .7, d: .42 }); KIT.put(G, 'wooden_candlestick', MX + c + .78, .66, 1.62, 0, { s: .9 }); if (c < -9) KIT.put(G, 'wooden_bucket_01', MX + c - .8, 0, 1.6, c, { s: .75 }); iconCorner(MX + c - 1.3, 4.88, Math.PI * .85); win(c, 1.5, 5.12, 0); lamp(L, G, MX + c, 2.2, 3, { r: .04, i: .35, d: 3.2, c: '#ffb060', hex: 0xffb060 }); }
       // киот настоятеля, сапоги у Саввы, гвоздь келаря
       box(G, .5, .7, .2, gold, MX - 13.6, 1.5, 2.3); box(G, .38, .52, .05, M('#3a2418', {}), MX - 13.5, 1.5, 2.3);
       L.boots = new THREE.Group(); G.add(L.boots); for (const dx of [-.12, .12]) { box(L.boots, .14, .32, .3, M('#1e1612', { r: .5 }), MX - 9.5 + dx, .16, 4.1); }
@@ -158,9 +171,10 @@
       L.bottle = cyl(G, .06, .07, .28, M('#2a4a2a', { r: .2, m: .1 }), MX - 6.9, .55, 4.5, 10); L.bottle.rotation.z = Math.PI / 2;
       // казначейская: сундук, стол, печь
       house(FP.treas, 2.6, logM, [['W', 4, .8]], { rise: 1.4 });
-      box(G, 1.0, .6, .6, M('#4a2a18', { r: .6 }), MX + 8.2, .3, 5.2); for (const dx of [-.3, .3]) box(G, .06, .62, .62, ironM, MX + 8.2 + dx, .31, 5.2);
-      box(G, 1.2, .75, .6, woodD, MX + 6.6, .375, 2.7); box(G, .4, .03, .3, M('#ece4cc', {}), MX + 6.5, .77, 2.7);
-      box(G, 1.0, 1.5, 1.0, whiteM, MX + 8.1, .75, 2.9); L.treasFire = box(G, .4, .3, .05, M('#ff8a3a', { e: '#ff6a1a', ei: 1.6 }), MX + 7.58, .45, 2.9); L.treasFire.rotation.y = Math.PI / 2;
+      KIT.put(G, 'treasure_chest', MX + 8.2, 0, 5.2, Math.PI, { w: 1.0, h: .62, d: .6 });
+      KIT.put(G, 'small_wooden_table_01', MX + 6.6, 0, 2.7, 0, { w: 1.2, h: .75, d: .6 }); KIT.put(G, 'wooden_candlestick', MX + 6.15, .74, 2.6, 0, { s: 1 });
+      KIT.put(G, 'wooden_bookshelf_worn', MX + 5.55, 0, 4.6, Math.PI / 2, { h: 1.9, w: 1.1, d: .4 }); box(G, .4, .03, .3, M('#ece4cc', {}), MX + 6.5, .77, 2.7);
+      rstove(MX + 8.1, 2.9, 1.0, 1.6, -Math.PI / 2, .3); L.treasFire = box(G, .4, .3, .05, M('#ff8a3a', { e: '#ff6a1a', ei: 1.6 }), MX + 7.58, .45, 2.9); L.treasFire.rotation.y = Math.PI / 2;
       cyl(G, .14, .16, 1.8, whiteM, MX + 8.1, 3.3, 2.9, 10);
       win(9.12, 1.5, 4, Math.PI / 2); lamp(L, G, MX + 7, 2.2, 4, { r: .05, i: .55, d: 4.5, c: '#ffc070', hex: 0xffb060 });
       // гостевая изба: две комнаты, стена между ними тонкая
@@ -176,7 +190,7 @@
       L.blockers.push({ x: MX, z: -1, lv: 0 }, { x: MX + .6, z: -1, lv: 0 }, { x: MX - .6, z: -1, lv: 0 });
       // лес за стеной
       const fir = M('#141c1a', { r: 1 }), firS = M('#c8d0d8', { r: 1 });
-      for (let i = 0; i < 60; i++) { const a = rnd(0, Math.PI * 2), r = rnd(20, 30), x = Math.cos(a) * r, z = Math.sin(a) * r, h = rnd(5, 10); const c = new THREE.Mesh(new THREE.ConeGeometry(h * .28, h, 7), fir); c.position.set(MX + x, h / 2, z); G.add(c); const s = new THREE.Mesh(new THREE.ConeGeometry(h * .2, h * .35, 7), firS); s.position.set(MX + x, h * .82, z); G.add(s); }
+      { const tr = []; for (let i = 0; i < 90; i++) { const a = rnd(0, Math.PI * 2), r = rnd(19, 34); tr.push([MX + Math.cos(a) * r, Math.sin(a) * r, rnd(5, 11)]); } WORLD.H.forest(G, tr, .75, 0, '#16241e'); }   // ели в снегу
       // ---------- подземелье (уровень −1): ледник и ход ----------
       const yb = DY['-1'];
       box(G, 7, .2, 7, stoneM, MX - 9.5, yb - .1, -6.5); slab(G, MX - 13, MX - 6, -10, -3, yb + 2.2, .2, stoneM);

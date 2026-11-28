@@ -120,14 +120,16 @@
       box(G, 13.2, .012, .7, M('#5a2420', { r: 1 }), X(-3.1), .036, 0); for (const sd of [-1, 1]) box(G, 13.2, .014, .05, M('#2a4a3a', { r: 1 }), X(-3.1), .037, sd * .3);
       for (const x of [-7, -2, 2.6]) lamp(L, G, X(x), 2.45, 0, { r: .07, i: .5, d: 4.5, c: '#ffe2b8', hex: 0xffe2c0 });
       // ---- кают-компания: стол, лавки, печь, шахматы, карта, книжная полка, радиоприёмник
-      box(G, 3.6, .07, 1.0, woodL, X(-7.2), .76, -2.4); for (const dx of [-1.5, 1.5]) box(G, .1, .74, .8, woodD, X(-7.2 + dx), .37, -2.4);
-      for (const dz of [-.65, .65]) { box(G, 3.6, .06, .34, woodL, X(-7.2), .45, -2.4 + dz); for (const dx of [-1.5, 1.5]) box(G, .08, .44, .3, woodD, X(-7.2 + dx), .22, -2.4 + dz); }
+      // настоящая мебель (props3d.js): стол из трёх столов, лавки, керосиновая лампа
+      KIT.row(G, 'wooden_table_02', X(-9.0), X(-5.4), 0, -2.4, 0, { h: .8, d: .95 });
+      for (const dz of [-.65, .65]) KIT.row(G, 'wooden_table_02', X(-9.0), X(-5.4), 0, -2.4 + dz, 0, { h: .46, d: .34, free: true });
+      KIT.put(G, 'Lantern_01', X(-7.9), .8, -2.5, .5, { s: 1.4 });
       L.table = { x: X(-7.2), z: -2.4 };
       // кружки, чайник, хлеб на столе (после конца дела — «недопитый чай»)
       for (const [dx, dz] of [[-1.2, .2], [-.4, -.25], [.5, .2], [1.2, -.2], [.1, .3]]) { cyl(G, .045, .04, .1, white, X(-7.2 + dx), .84, -2.4 + dz, 12); cyl(G, .04, .04, .01, M('#5a2a10', { r: .2 }), X(-7.2 + dx), .885, -2.4 + dz, 12); }
       cyl(G, .12, .14, .2, steel, X(-6.6), .9, -2.5, 16);
       // чугунная печь-«буржуйка» с огнём
-      cyl(G, .32, .32, .8, M('#1e1c1c', { m: .6, r: .55 }), X(-9.2), .5, -3.2, 16); cyl(G, .08, .08, 1.9, M('#1e1c1c', { m: .6, r: .55 }), X(-9.2), 1.85, -3.2, 10);
+      KIT.put(G, 'barrel_stove', X(-9.2), .02, -3.2, Math.PI, { h: .9 }); cyl(G, .08, .08, 1.9, M('#1e1c1c', { m: .6, r: .55 }), X(-9.2), 1.85, -3.2, 10);
       L.fireH = box(G, .3, .2, .03, M('#ff8a3a', { e: '#ff6a1a', ei: 2 }), X(-9.2), .45, -2.87);
       box(G, 1.2, .9, .5, M('#3a3430', { r: 1 }), X(-9.2), .07, -3.2).visible = false;
       lamp(L, G, X(-9.2), .7, -2.8, { r: .01, i: .9, d: 5, c: '#ff9a4a', hex: 0xff8a3a });
@@ -146,8 +148,8 @@
       box(G, .5, .3, .22, M('#5a3a22', { r: .4 }), X(-8.0), 1.08, -3.75); box(G, .3, .16, .01, M('#d8c080', { e: '#8a6a20', ei: .5 }), X(-8.05), 1.1, -3.635);
       lamp(L, G, X(-7.2), 2.3, -2.4, { r: .1, i: .75, d: 6, c: '#ffe2b8', hex: 0xffe2c0, hang: .25 });
       // ---- кабинет начальника: стол, сейф, лампа, бумаги (к 01:30 всё перевёрнуто)
-      box(G, 1.4, .06, .7, woodL, X(-2.6), .76, -3.35); for (const dx of [-.62, .62]) box(G, .06, .74, .64, woodD, X(-2.6 + dx), .37, -3.35);
-      box(G, .5, .45, .5, woodD, X(-2.6), .22, -2.7);
+      KIT.put(G, 'metal_office_desk', X(-2.6), 0, -3.35, 0, { w: 1.45, h: .79, d: .72 });
+      KIT.put(G, 'painted_wooden_chair_01', X(-2.6), 0, -2.65, Math.PI, { h: .95 }); KIT.put(G, 'binoculars', X(-3.05), .79, -3.5, .7, { s: 1 });
       box(G, .55, .7, .5, M('#3a4a3a', { m: .6, r: .4 }), X(-1.2), .35, -3.5); cyl(G, .05, .05, .04, steel, X(-1.2), .45, -3.24, 12).rotation.x = Math.PI / 2;
       cyl(G, .08, .1, .04, M('#1a3a2a', {}), X(-2.2), .8, -3.45, 12); cyl(G, .012, .012, .35, steel, X(-2.2), .97, -3.45, 6); { const sh = new THREE.Mesh(new THREE.ConeGeometry(.14, .14, 14, 1, true), M('#2a5a3a', { side: 1 })); sh.position.set(X(-2.2), 1.15, -3.45); G.add(sh); }
       lamp(L, G, X(-2.2), 1.05, -3.45, { r: .02, i: .7, d: 4, c: '#ffe0a0', hex: 0xffe0a0 });
@@ -160,7 +162,7 @@
       L.fireK = box(G, .4, .14, .02, M('#ff8a3a', { e: '#ff6a1a', ei: 1.6 }), X(1.2), .35, -3.09);
       cyl(G, .2, .2, .3, steel, X(1.1), 1.04, -3.5, 16); cyl(G, .16, .16, .2, M('#7a3a22', { m: .4, r: .4 }), X(1.9), .99, -3.45, 16); cyl(G, .1, .12, .2, steel, X(2.3), .98, -3.6, 14);
       for (const y of [1.5, 1.9]) { box(G, 1.6, .04, .25, woodD, X(1.9), y, -3.85); for (let i = 0; i < 7; i++) cyl(G, .045, .045, .12, [M('#8a2a20', { m: .5, r: .4 }), steel, M('#c8a040', { m: .6, r: .4 })][i % 3], X(1.25 + i * .2), y + .08, -3.82, 10); }
-      box(G, 1.2, .06, .6, woodL, X(.4), .8, -1.6); for (const dx of [-.5, .5]) box(G, .06, .78, .55, woodD, X(.4 + dx), .39, -1.6);
+      KIT.put(G, 'small_wooden_table_01', X(.4), 0, -1.6, 0, { w: 1.2, h: .82, d: .6 }); KIT.put(G, 'wooden_bucket_01', X(3.0), 0, -2.1, .5, { s: .85 });
       cyl(G, .3, .3, .8, M('#5a6a72', { m: .5, r: .5 }), X(3.5), .4, -1.4, 14);
       lamp(L, G, X(1.6), 2.3, -2.4, { r: .08, i: .8, d: 5, c: '#ffd8a0', hex: 0xffd8a0, hang: .2 });
       // ---- каюты: двухъярусные койки, столик, фотографии
@@ -169,7 +171,7 @@
         // верхняя полка на 1.62 (была 1.45): сидящий внизу не упирается в неё головой
         for (const y of [.45, 1.62]) { box(G, 2.0, .1, .75, woodD, X(c - .35), y, 3.55); box(G, 1.9, .12, .65, bl, X(c - .35), y + .1, 3.55); box(G, .35, .1, .55, white, X(c - 1.15), y + .2, 3.55); }
         for (const dx of [-1.32, .62]) box(G, .07, 1.9, .07, woodD, X(c + dx), .95, 3.2);
-        box(G, .6, .05, .5, woodL, X(c + 1.15), .72, 1.4); cyl(G, .03, .03, .7, woodD, X(c + 1.15), .36, 1.4, 6);
+        KIT.put(G, 'small_wooden_table_01', X(c + 1.15), 0, 1.4, Math.PI / 2, { w: .62, h: .74, d: .5 }); KIT.put(G, 'painted_wooden_chair_01', X(c + .55), 0, 1.4, Math.PI / 2, { h: .92 });
         lamp(L, G, X(c + .6), 2.35, 2.4, { r: .06, i: .45, d: 3.6, c: '#ffcf90', hex: 0xffcf90 });
         const ph = new THREE.Mesh(new THREE.PlaneGeometry(.16, .2), M('#a8a090', { r: .6 })); ph.position.set(X(c + .9), 1.35, 3.88); ph.rotation.y = Math.PI; G.add(ph);
       });
@@ -224,8 +226,8 @@
         for (let i = 0; i < 8; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false, opacity: .6 })); s.position.set(X(-8.4), 3.7 + i * .3, 9.6); s.scale.set(.8, .8, 1); G.add(s); L.smoke.push(s); } }
       const sootM = M('#4a4a50', { r: 1 }); for (let i = 0; i < 14; i++) { const s = new THREE.Mesh(new THREE.CircleGeometry(rnd(.2, .5), 10), sootM); s.rotation.x = -Math.PI / 2; s.position.set(X(-9.0 + rnd(-.8, .8)), .012 + i * .0005, 10.6 + rnd(-.6, 1.2)); G.add(s); }
       // бочки, верстак с ключом, канистры
-      for (let i = 0; i < 5; i++) cyl(G, .28, .28, .85, [M('#3a5a3a', { m: .4, r: .5 }), M('#7a2a20', { m: .4, r: .5 })][i % 2], X(-6.5 + (i % 3) * .62), .43, 8.6 + Math.floor(i / 3) * .62, 16);
-      box(G, 1.6, .07, .6, woodD, X(-2.9), .85, 11.55); for (const dx of [-.7, .7]) box(G, .07, .83, .55, woodD, X(-2.9 + dx), .42, 11.55);
+      for (let i = 0; i < 5; i++) KIT.put(G, 'Barrel_01', X(-6.5 + (i % 3) * .62), 0, 8.6 + Math.floor(i / 3) * .62, i * 1.7, { h: .86 });
+      KIT.put(G, 'WoodenTable_03', X(-2.9), 0, 11.55, Math.PI, { w: 1.6, h: .88, d: .6 }); KIT.put(G, 'old_military_crate', X(-5.2), 0, 11.5, .1, { s: .8 });
       L.wrench = box(G, .32, .03, .06, steel, X(-3.0), .9, 11.4); L.wrench.rotation.y = .4;
       box(G, .2, .02, .06, M('#5a1a10', { r: .5 }), X(-2.95), .915, 11.4).rotation.y = .4;
       lamp(L, G, X(-4.5), 2.3, 10.2, { r: .08, i: .75, d: 5.5, c: '#ffe0b0', hex: 0xffe0b0, hang: .2 });
@@ -290,7 +292,7 @@
       // нарты, вездеход под снегом, бочки снаружи
       { const s = new THREE.Group(); for (const sd of [-1, 1]) { box(s, 2.2, .05, .06, woodL, 0, .08, sd * .3); } for (let i = 0; i < 5; i++) box(s, .06, .05, .7, woodL, -.9 + i * .45, .2, 0); s.position.set(X(-12.6), 0, 2.4); s.rotation.y = .3; G.add(s); flatten(G, s); }
       { const v = new THREE.Group(); box(v, 3.2, 1.3, 1.8, M('#4a5a3a', { m: .3, r: .6 }), 0, 1.0, 0); box(v, 1.4, .7, 1.7, M('#4a5a3a', { m: .3, r: .6 }), -.6, 2.0, 0); for (const sd of [-1, 1]) box(v, 3.4, .5, .4, M('#1e1e1e', { r: .9 }), 0, .3, sd * .95); const sn = new THREE.Mesh(driftG, snowM); sn.scale.set(2.4, 1.1, 1.4); sn.position.set(.6, .2, .4); v.add(sn); v.position.set(X(1.9), 0, 10.2); v.rotation.y = -.2; G.add(v); flatten(G, v); }
-      for (let i = 0; i < 6; i++) cyl(G, .3, .3, .88, M('#5a3a2a', { m: .4, r: .6 }), X(11.6 + (i % 3) * .64), .44, 2.2 + Math.floor(i / 3) * .64, 14);
+      for (let i = 0; i < 6; i++) KIT.put(G, 'Barrel_01', X(11.6 + (i % 3) * .64), 0, 2.2 + Math.floor(i / 3) * .64, i * 2.1, { h: .88 });
       // ---------- пурга ----------
       { const n = 3200, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = X(rnd(-12, 12)); pos[i * 3 + 1] = rnd(0, 6); pos[i * 3 + 2] = rnd(-12, 12); }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));

@@ -36,7 +36,7 @@
   // ---------- предметы ----------
   function flame(G, x, y, z, s) { s = s || 1; const f = new THREE.Mesh(new THREE.SphereGeometry(.018 * s, 7, 5), mat.flame); f.scale.y = 1.9; f.position.set(x, y, z); G.add(f); }
   function candle(G, x, y, z, s) { s = s || 1; cyl(G, .02 * s, .022 * s, .16 * s, mat.wax, x, y + .08 * s, z, 8); flame(G, x, y + .19 * s, z, s); }
-  function candlestick(G, x, y, z) { cyl(G, .06, .07, .03, mat.brass, x, y + .015, z, 10); cyl(G, .012, .012, .16, mat.brass, x, y + .1, z, 6); candle(G, x, y + .18, z); }
+  function candlestick(G, x, y, z) { if (window.KIT) { KIT.put(G, 'wooden_candlestick', x, y, z, rnd(0, 6), { s: 1.05 }); flame(G, x, y + .245, z, .9); return; } cyl(G, .06, .07, .03, mat.brass, x, y + .015, z, 10); cyl(G, .012, .012, .16, mat.brass, x, y + .1, z, 6); candle(G, x, y + .18, z); }
   function book(G, x, y, z, ry, i) { const w = .03 + (i % 3) * .008, h = .2 + (i % 4) * .025; box(G, w, h, .14, bookCols[i % bookCols.length], x, y + h / 2, z, ry); return w; }
   // полка на стене: along — вдоль какой оси (x/z), n — нормаль от стены (+1/-1)
   function shelf(G, x, y, z, along, len, n, fill) {
@@ -52,12 +52,12 @@
     }
   }
   function cross(G, x, y, z, ry) { box(G, .04, .34, .03, mat.wood, x, y, z, ry); box(G, .2, .04, .03, mat.wood, x, y + .07, z, ry); }
-  function barrel(G, x, y, z, r, h) { r = r || .3; h = h || .8; cyl(G, r * .92, r * .92, h, mat.woodL, x, y + h / 2, z, 14); for (const k of [.12, .88]) cyl(G, r * .95, r * .95, .04, mat.iron, x, y + h * k, z, 14); cyl(G, r * .99, r * .99, .05, mat.iron, x, y + h / 2, z, 14); }
+  function barrel(G, x, y, z, r, h) { r = r || .3; h = h || .8; if (window.KIT) { KIT.put(G, 'wine_barrel_01', x, y, z, rnd(0, 6), { h, w: r * 2, d: r * 2 }); return; } cyl(G, r * .92, r * .92, h, mat.woodL, x, y + h / 2, z, 14); for (const k of [.12, .88]) cyl(G, r * .95, r * .95, .04, mat.iron, x, y + h * k, z, 14); cyl(G, r * .99, r * .99, .05, mat.iron, x, y + h / 2, z, 14); }
   function sack(G, x, y, z, s) { s = s || 1; const m = new THREE.Mesh(new THREE.SphereGeometry(.26 * s, 10, 8), mat.sack); m.scale.set(1, 1.25, .85); m.position.set(x, y + .3 * s, z); m.rotation.y = rnd(0, 3); G.add(m); cyl(G, .06 * s, .1 * s, .12 * s, mat.sack, x, y + .66 * s, z, 8); }
-  function chest(G, x, y, z, ry, w) { w = w || .8; box(G, w, .42, .44, mat.wood, x, y + .21, z, ry); box(G, w + .02, .1, .46, mat.woodD, x, y + .46, z, ry); for (const s of [-1, 1]) box(G, .04, .5, .47, mat.iron, x + Math.cos(ry || 0) * s * w * .35, y + .25, z - Math.sin(ry || 0) * s * w * .35, ry); }
-  function stool(G, x, y, z) { cyl(G, .17, .17, .04, mat.woodL, x, y + .44, z, 12); for (let a = 0; a < 3; a++) { const l = cyl(G, .018, .018, .44, mat.woodD, x + Math.cos(a * 2.1) * .11, y + .22, z + Math.sin(a * 2.1) * .11, 6); l.rotation.z = Math.cos(a * 2.1) * .1; l.rotation.x = -Math.sin(a * 2.1) * .1; } }
+  function chest(G, x, y, z, ry, w) { w = w || .8; if (window.KIT) { KIT.put(G, 'wooden_crate_01', x, y, z, ry || 0, { w, h: .5, d: .46 }); return; } box(G, w, .42, .44, mat.wood, x, y + .21, z, ry); box(G, w + .02, .1, .46, mat.woodD, x, y + .46, z, ry); for (const s of [-1, 1]) box(G, .04, .5, .47, mat.iron, x + Math.cos(ry || 0) * s * w * .35, y + .25, z - Math.sin(ry || 0) * s * w * .35, ry); }
+  function stool(G, x, y, z) { if (window.KIT) { KIT.put(G, 'wooden_stool_01', x, y, z, rnd(0, 6), { h: .46 }); return; } cyl(G, .17, .17, .04, mat.woodL, x, y + .44, z, 12); for (let a = 0; a < 3; a++) { const l = cyl(G, .018, .018, .44, mat.woodD, x + Math.cos(a * 2.1) * .11, y + .22, z + Math.sin(a * 2.1) * .11, 6); l.rotation.z = Math.cos(a * 2.1) * .1; l.rotation.x = -Math.sin(a * 2.1) * .1; } }
   function robe(G, x, y, z, ry) { cyl(G, .015, .015, .1, mat.woodD, x, y, z, 6).rotation.x = Math.PI / 2; const r = new THREE.Mesh(new THREE.CylinderGeometry(.12, .22, 1.0, 10, 1, true), M('#1c1a1a', { r: 1, side: 1 })); r.position.set(x + Math.sin(ry) * .1, y - .52, z + Math.cos(ry) * .1); G.add(r); }
-  function bowl(G, x, y, z) { cyl(G, .07, .045, .04, mat.clay, x, y + .02, z, 10); }
+  function bowl(G, x, y, z) { if (window.KIT) { KIT.put(G, 'wooden_bowl_01', x, y, z, rnd(0, 6), { s: .5 }); return; } cyl(G, .07, .045, .04, mat.clay, x, y + .02, z, 10); }
   function bread(G, x, y, z) { const b = new THREE.Mesh(new THREE.SphereGeometry(.09, 10, 7), mat.bread); b.scale.set(1.3, .6, 1); b.position.set(x, y + .04, z); G.add(b); }
   function frame(G, x, y, z, ry, w, h, m) { box(G, w + .1, h + .1, .05, mat.gold, x, y, z, ry); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x + Math.sin(ry) * .03, y, z + Math.cos(ry) * .03); p.rotation.y = ry; G.add(p); }
   function torch(L, G, x, y, z, ry, light) {

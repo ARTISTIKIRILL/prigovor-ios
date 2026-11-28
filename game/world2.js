@@ -397,9 +397,10 @@
       const hand = box(G, .04, .55, .02, M('#111', {}), SX, 6.15 + .27, 7.36); L.hand = hand; hand.geometry.translate(0, -.27, 0); hand.position.y = 6.15;
       // лавка, стол с самоваром
       const wood = MT('panel', 1.2, { c: '#c8a888' });
-      box(G, 3.6, .07, .5, wood, SX, .45, 6.75); box(G, 3.6, .5, .06, wood, SX, .78, 7.05);
-      [-1.6, 0, 1.6].forEach(dx => { box(G, .06, .45, .45, iron, SX + dx, .22, 6.75); });
-      cyl(G, .55, .55, .05, wood, SX + 2.8, .75, 6.3, 28); cyl(G, .06, .1, .72, iron, SX + 2.8, .37, 6.3, 10);
+      // лавка героев: три настоящие скамьи со спинкой (props3d.js), сиденье на той же высоте ~.47
+      KIT.row(G, 'painted_wooden_bench', SX - 1.8, SX + 1.8, 0, 6.82, Math.PI, { h: .92, d: .52 });
+      KIT.put(G, 'round_wooden_table_01', SX + 2.8, 0, 6.3, 0, { w: 1.1, h: .76, d: 1.1 });   // настоящий стол (props3d.js)
+      KIT.put(G, 'vintage_grandfather_clock_01', SX - 4.6, 0, 7.05, Math.PI, { h: 2.3 }); KIT.put(G, 'vintage_suitcase', SX + 4.4, 0, 6.6, .3, { s: .8 });
       const brass = M('#c9a050', { m: .85, r: .28 });
       const sam = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [.13, 0], [.14, .05], [.1, .1], [.16, .2], [.17, .34], [.12, .42], [.06, .46], [.07, .52], [0, .54]].map(p => new THREE.Vector2(p[0], p[1])), 24), brass);
       sam.position.set(SX + 2.75, .78, 6.35); G.add(sam);
@@ -666,7 +667,7 @@
       cabX.forEach(x => [-1, 1].forEach(sz => {
         if (!(x === 0 && sz < 0)) { box(G, 1.9, .45, .7, M('#5a3a22', { r: .7 }), BX + x + 1.75, y0 + .22, sz * 2.7);
         box(G, 1.8, .12, .62, M('#d8d0c0', { r: .9 }), BX + x + 1.75, y0 + .5, sz * 2.7); }
-        box(G, .5, .04, .4, M('#5a3a22', { r: .6 }), BX + x + .45, y0 + .7, sz * 2.75);
+        KIT.put(G, 'ClassicNightstand_01', BX + x + .45, y0, sz * 2.75, sz < 0 ? 0 : Math.PI, { w: .5, h: .72, d: .4 });
         lamp(L, G, BX + x + 1.75, y0 + 2.15, sz * 1.9, { r: .07, i: .45, d: 3.2 });
       }));
       // буфет
@@ -718,13 +719,13 @@
       box(G, 1.4, .25, 1.1, M('#141012', { r: .3, m: .2 }), BX - 8.8, y1 + .8, -2.3); box(G, 1.4, .7, .25, M('#141012', { r: .3 }), BX - 8.8, y1 + .35, -2.8);
       box(G, 1.2, .05, .2, M('#efe8d8', {}), BX - 8.8, y1 + .94, -1.85);
       INSPECT.push({ id: 'piano', x: BX - 8.8, z: -1.5, r: .9, loc: 'boat', lv: 1 }); BL({ x: BX - 8.8, z: -2.3 }, { x: BX - 8.3, z: -2.3 }, { x: BX - 9.3, z: -2.3 });
-      cyl(G, .55, .55, .05, M('#2a5a3a', { r: .9 }), BX - 5, y1 + .74, -1, 24); cyl(G, .06, .1, .72, M('#3a2414', {}), BX - 5, y1 + .36, -1, 8); BL({ x: BX - 5, z: -1 });
+      KIT.put(G, 'round_wooden_table_01', BX - 5, y1, -1, 0, { w: 1.1, h: .76, d: 1.1 }); cyl(G, .5, .5, .01, M('#2a5a3a', { r: .9 }), BX - 5, y1 + .765, -1, 24); BL({ x: BX - 5, z: -1 });
       for (let i = 0; i < 8; i++) box(G, .05, .005, .08, M('#f4f0e8', {}), BX - 5 + rnd(-.3, .3), y1 + .775, -1 + rnd(-.3, .3), rnd(0, 3));
-      for (const sz of [-1, 1]) box(G, 2.2, .45, .7, M('#6a1e24', { r: .9 }), BX - 2.5, y1 + .22, sz * 2.6);
+      for (const sz of [-1, 1]) KIT.put(G, 'Sofa_01', BX - 2.5, y1, sz * 2.65, sz < 0 ? 0 : Math.PI, { w: 2.0, h: .82, d: .68 });
       lamp(L, G, BX - 5, y1 + 2.15, -.5, { r: .18, i: 1.1, d: 7, hang: .2 });
       lamp(L, G, BX - 1.5, y1 + 2.15, 1.5, { r: .1, i: .6, d: 5 });
       // каюта капитана: стол, сейф, койка
-      box(G, 1.4, .75, .7, M('#4a2c18', { r: .55 }), BX + 3, y1 + .375, 2.5); box(G, .4, .03, .3, M('#ece4d0', {}), BX + 3.2, y1 + .765, 2.45);
+      KIT.put(G, 'small_wooden_table_01', BX + 3, y1, 2.5, Math.PI, { w: 1.4, h: .76, d: .7 }); box(G, .4, .03, .3, M('#ece4d0', {}), BX + 3.2, y1 + .765, 2.45);
       BL({ x: BX + 2.6, z: 2.5 }, { x: BX + 3.4, z: 2.5 });
       const safe = box(G, .6, .8, .55, M('#2f3b33', { m: .6, r: .45 }), BX + 5.4, y1 + .4, -2.6); cyl(G, .07, .07, .03, brass, BX + 5.4, y1 + .55, -2.31, 16).rotation.x = Math.PI / 2;
       BL({ x: BX + 5.4, z: -2.6 });
@@ -990,7 +991,55 @@
   const endObs = new MutationObserver(() => { if (endEl.classList.contains('on') && WORLD.cur === 'boat' && S.f.b_solved) { S.f.b_sand = true; S.f.act1done = true; } });
   endObs.observe(endEl, { attributes: true, attributeFilter: ['class'] });
   // помощники для следующих локаций (world3.js — монастырь)
-  WORLD.H = { M, MT, box, cyl, wallX, wallZ, wallZw, slab, stair, lamp, canvasTex, noise, worldUV, mergeStatic, texSign, place, sandMotes, lin, rnd, tex, crowMesh, withFade, DY, LOC };
+  // плинтус и карниз по внутреннему периметру комнаты (мировые координаты); gaps — проёмы {N,S: [[x0,x1]], W,E: [[z0,z1]]};
+  // t — отступ внутренней грани стены от её оси по сторонам {N,S,W,E}. Без них стена «упирается» в пол и потолок плоской картинкой
+  function trim(G, x0, x1, z0, z1, y0, h, gaps, mat, cmat, t) {
+    gaps = gaps || {}; t = t || {}; const T = k => t[k] == null ? .1 : t[k], open = t.open || '';
+    const bh = .15, bd = .035, ch = .1, cd = .08;
+    const run = (a, b, gs) => { const out = []; let st = a; for (const [g0, g1] of (gs || []).slice().sort((p, q) => p[0] - q[0])) { if (g0 > st) out.push([st, Math.min(g0, b)]); st = Math.max(st, g1); } if (st < b) out.push([st, b]); return out.filter(([p, q]) => q - p > .06); };
+    const xa = x0 + T('W'), xb = x1 - T('E'), za = z0 + T('N'), zb = z1 - T('S');
+    for (const k of open) gaps[k] = [[-1e9, 1e9]];
+    for (const [p, q] of run(xa, xb, gaps.N)) box(G, q - p, bh, bd, mat, (p + q) / 2, y0 + bh / 2, za + bd / 2);
+    for (const [p, q] of run(xa, xb, gaps.S)) box(G, q - p, bh, bd, mat, (p + q) / 2, y0 + bh / 2, zb - bd / 2);
+    for (const [p, q] of run(za, zb, gaps.W)) box(G, bd, bh, q - p, mat, xa + bd / 2, y0 + bh / 2, (p + q) / 2);
+    for (const [p, q] of run(za, zb, gaps.E)) box(G, bd, bh, q - p, mat, xb - bd / 2, y0 + bh / 2, (p + q) / 2);
+    if (cmat) {
+      if (!open.includes('N')) box(G, xb - xa, ch, cd, cmat, (xa + xb) / 2, y0 + h - ch / 2, za + cd / 2);
+      if (!open.includes('S')) box(G, xb - xa, ch, cd, cmat, (xa + xb) / 2, y0 + h - ch / 2, zb - cd / 2);
+      if (!open.includes('W')) box(G, cd, ch, zb - za - 2 * cd, cmat, xa + cd / 2, y0 + h - ch / 2, (za + zb) / 2);
+      if (!open.includes('E')) box(G, cd, ch, zb - za - 2 * cd, cmat, xb - cd / 2, y0 + h - ch / 2, (za + zb) / 2);
+    }
+  }
+  // ели: ярусы с рваным нижним краем и опущенными лапами, ствол, снег на верхних гранях — весь лес одной сеткой (один вызов отрисовки).
+  // trees: [[x, z, h], ...] (мировые), snow 0…1, y — уровень земли
+  function forest(G, trees, snow, y, col) {
+    const pos = [], nor = [], colr = [], c = new THREE.Color(), base = new THREE.Color(col || '#1a2a22'), snowC = new THREE.Color('#dfe6ee'), trunkC = new THREE.Color('#3a2a1e');
+    const push = (geo, mx, tint, sn) => {
+      const g = geo.toNonIndexed(); g.applyMatrix4(mx); g.computeVertexNormals(); const P = g.attributes.position, N = g.attributes.normal;
+      for (let i = 0; i < P.count; i++) {
+        pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i));
+        const up = N.getY(i), k = sn > 0 && up > .25 ? Math.min(1, (up - .25) * 2.2) * sn : 0;
+        c.copy(tint).lerp(snowC, k); colr.push(c.r, c.g, c.b);
+      }
+    };
+    const mx = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
+    for (const [x, z, h] of trees) {
+      const tint = base.clone().offsetHSL(rnd(-.02, .02), rnd(-.05, .05), rnd(-.03, .03));
+      push(new THREE.CylinderGeometry(h * .02, h * .03, h * .3, 6), mx.compose(new THREE.Vector3(x, y + h * .15, z), q, one), trunkC, 0);
+      const tiers = 5;
+      for (let t = 0; t < tiers; t++) {
+        const f = t / tiers, r = h * (.3 - f * .22), th = h * .3, cy = y + h * (.2 + f * .16) + th / 2;
+        const cg = new THREE.ConeGeometry(r, th, 9, 2, true); const P = cg.attributes.position;
+        for (let i = 0; i < P.count; i++) { const vy = P.getY(i); if (vy < -th / 2 + 1e-4) { const k = rnd(.78, 1.12); P.setX(i, P.getX(i) * k); P.setZ(i, P.getZ(i) * k); P.setY(i, vy - rnd(0, th * .14)); } else if (vy < th / 2 - 1e-4) { const k = rnd(.9, 1.06); P.setX(i, P.getX(i) * k); P.setZ(i, P.getZ(i) * k); } }
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd(0, 6.28));
+        push(cg, mx.compose(new THREE.Vector3(x, cy, z), q, one), tint, snow); q.identity();
+      }
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
+    geo.computeBoundingSphere();
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })); m.name = 'forest'; G.add(m); return m;
+  }
+  WORLD.H = { forest, trim, M, MT, box, cyl, wallX, wallZ, wallZw, slab, stair, lamp, canvasTex, noise, worldUV, mergeStatic, texSign, place, sandMotes, lin, rnd, tex, crowMesh, withFade, DY, LOC };
 })();
 // тестовые клавиши: Shift+F8 — сразу на вокзал, Shift+F9 — сразу на пароход (герой по умолчанию — Мирон)
 document.addEventListener('keydown', e => {
