@@ -37,7 +37,7 @@
       const floorM = MT('deck', 2.4, { c: '#7a5a42' }), ceilM = mk((g, w, h) => { g.fillStyle = '#c9c3b4'; g.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(120,100,70,.25)'; g.fillRect(0, i * h / 8, w, 3); } noise(g, w, h, 2000, .05); }, 128, 128, 1.8);
       const roofM = M('#2a2a2e', { r: .8, m: .3 }), ironM = M('#2a2c30', { m: .7, r: .45 }), rust = M('#5a3a28', { r: .8, m: .3 }), woodD = M('#3a2818', { r: .7 }), woodL = M('#7a5a38', { r: .65 });
       const white = M('#e8e6e0', { r: .7 }), felt = M('#3a3430', { r: 1 }), steel = M('#8a9098', { m: .8, r: .35 }), green = M('#3a5a4a', { r: .5, m: .2 }), red = M('#9a2a22', { r: .5 }), blanket = M('#5a2a2a', { r: 1 }), blanket2 = M('#2a3a5a', { r: 1 });
-      const glowY = M('#ffd890', { e: '#ffb050', ei: 1.3 }), frostG = M('#4a5c74', { e: '#141e2c', ei: .6, r: .15, m: .2 });
+      const trimW = M('#e4ddd0', { r: .75 }); const glowY = M('#ffd890', { e: '#ffb050', ei: 1.3 }), frostG = M('#4a5c74', { e: '#141e2c', ei: .6, r: .15, m: .2 });
       // ---------- небо и земля ----------
       const skyT = canvasTex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#06080c'); gr.addColorStop(.42, '#1e2630'); gr.addColorStop(.52, '#2a3440'); gr.addColorStop(1, '#1a2028'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
       const sky = L.sky = new THREE.Mesh(new THREE.SphereGeometry(20, 24, 12), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -10; G.add(sky);
@@ -71,6 +71,11 @@
         box(G, x1 - x0, .06, z1 - z0, floorM, X((x0 + x1) / 2), .0, cz);
         // фундамент-сваи и завалинка
         box(G, x1 - x0 + .2, .3, z1 - z0 + .2, M('#3a3430', { r: .9 }), X((x0 + x1) / 2), -.14, cz);
+        // наружная отделка: белые угловые доски, лобовая доска под свесом, тёмный цокольный пояс, снег на цоколе
+        const o = .13, cx = (x0 + x1) / 2;
+        for (const xx of [x0 - o + .02, x1 + o - .02]) for (const zz of [z0 - o + .02, z1 + o - .02]) box(G, .17, y + .06, .17, trimW, X(xx), y / 2, zz);
+        for (const zz of [z0 - o - .01, z1 + o + .01]) { box(G, x1 - x0 + .3, .2, .04, trimW, X(cx), y - .12, zz); box(G, x1 - x0 + .3, .32, .05, woodD, X(cx), .2, zz); box(G, x1 - x0 + .3, .06, .12, snowM, X(cx), .38, zz + (zz < cz ? -.04 : .04)); }
+        for (const xx of [x0 - o - .01, x1 + o + .01]) { box(G, .04, .2, z1 - z0 + .3, trimW, X(xx), y - .12, cz); box(G, .05, .32, z1 - z0 + .3, woodD, X(xx), .2, cz); box(G, .12, .06, z1 - z0 + .3, snowM, X(xx + (xx < cx ? -.04 : .04)), .38, cz); }
       }
       // окно: снаружи тёплый свет, внутри — тёмное стекло в инее, рама, подоконник
       function win(x, z, ry, out) {
@@ -79,6 +84,11 @@
         const dx = Math.abs(Math.cos(ry)), dz = Math.abs(Math.sin(ry));
         for (const yy of [1.23, 1.87]) box(G, .82 * dx + .22 * dz, .07, .82 * dz + .22 * dx, woodD, X(x), yy, z);
         box(G, .05 * dx + .2 * dz, .6, .05 * dz + .2 * dx, woodD, X(x), 1.55, z);
+        // снаружи: белый наличник, отлив и снег на нём
+        const ox = Math.sin(ry) * out, oz = Math.cos(ry) * out, P2 = (a, b2, c, w, h2, t) => box(G, w * dx + t * dz, h2, w * dz + t * dx, a, X(x) + ox * b2, c, z + oz * b2);
+        P2(trimW, .17, 1.9, .98, .1, .04); P2(trimW, .17, 1.2, .98, .08, .04);
+        for (const sd of [-1, 1]) box(G, (.07 * dx + .04 * dz), .78, (.07 * dz + .04 * dx), trimW, X(x) + ox * .17 + sd * .45 * dx, 1.55, z + oz * .17 + sd * .45 * dz);
+        P2(trimW, .23, 1.16, 1.0, .04, .14); P2(snowM, .24, 1.2, .92, .05, .12);
         L.wins.push(o);
       }
       L.wins = [];
@@ -137,6 +147,9 @@
       box(G, .6, .05, .6, woodL, X(-8.9), .62, -1.55); cyl(G, .05, .05, .6, woodD, X(-8.9), .3, -1.55, 8);
       { const t = canvasTex(64, 64, (g, w, h) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? '#3a2818' : '#e8d8b8'; g.fillRect(i * 8, j * 8, 8, 8); } }); const b = new THREE.Mesh(new THREE.PlaneGeometry(.4, .4), M('#ffffff', { map: t, r: .5 })); b.rotation.x = -Math.PI / 2; b.position.set(X(-8.9), .652, -1.55); G.add(b); }
       for (let i = 0; i < 10; i++) cyl(G, .015, .02, .05, i % 2 ? white : M('#1a1a1a', {}), X(-8.9 + rnd(-.16, .16)), .675, -1.55 + rnd(-.16, .16), 8);
+      // табуреты под шахматистами и стул Боброва в каюте (раньше сидели в воздухе)
+      for (const x of [-9.38, -8.42]) KIT.put(G, 'wooden_stool_01', X(x), 0, -1.55, 0, { h: .44 });
+      KIT.put(G, 'painted_wooden_chair_01', X(-7.78), 0, 1.85, Math.PI / 2, { h: .95 });
       // карта Арктики и стенгазета
       { const t = canvasTex(512, 360, (g, w, h) => { g.fillStyle = '#c8d8e0'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8ece8'; g.beginPath(); g.arc(w / 2, h / 2, 150, 0, 7); g.fill(); g.strokeStyle = 'rgba(40,60,90,.35)'; for (let r = 40; r < 260; r += 40) { g.beginPath(); g.arc(w / 2, h / 2, r, 0, 7); g.stroke(); } for (let a = 0; a < 12; a++) { g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(w / 2 + Math.cos(a / 12 * 6.28) * 260, h / 2 + Math.sin(a / 12 * 6.28) * 260); g.stroke(); }
           g.fillStyle = '#b8a888'; for (let i = 0; i < 9; i++) { g.beginPath(); const a = i / 9 * 6.28; g.ellipse(w / 2 + Math.cos(a) * 190, h / 2 + Math.sin(a) * 150, 60, 26, a, 0, 7); g.fill(); }

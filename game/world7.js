@@ -175,7 +175,7 @@
         margaretN: N('margaretN', stand(-2.6, 11.8, '+x'), { female: true, coat: '#1a0e12', skirt: '#140a0e', hair: '#141012', hairStyle: 'bun', skin: '#f8eeec', lips: '#8a1420' })
       };
       let sd = 1100; const XN = (place, look, bark, name) => N('x' + (sd++), place, look, 0, { bark, name });
-      L.extras = [XN(stand(-3.2, -8.4, '+z'), whiteG, 'white', 'Гвардеец «Белых»'), XN(stand(3.2, -8.4, '+z'), whiteG, 'white', 'Гвардеец «Белых»'), XN(stand(-3.4, 13.4, '+z'), whiteG, 'white', 'Гвардеец «Белых»'), XN(stand(3.4, 13.4, '+z'), whiteG, 'white', 'Гвардеец «Белых»'),
+      L.extras = [XN(stand(-3.2, -8.05, '+z'), whiteG, 'white', 'Гвардеец «Белых»'), XN(stand(3.2, -8.05, '+z'), whiteG, 'white', 'Гвардеец «Белых»'), XN(stand(-3.4, 13.4, '+z'), whiteG, 'white', 'Гвардеец «Белых»'), XN(stand(3.4, 13.4, '+z'), whiteG, 'white', 'Гвардеец «Белых»'),
         XN(stand(-6.4, 0, '+x'), { female: true, coat: '#f0ece0', skirt: '#e8e0d0', hair: '#c8a870', hairStyle: 'bun', skin: '#f4dccc' }, 'courtier', 'Придворная дама'), XN(stand(6.4, -2, '-x'), { coat: '#f0ece0', lapels: true, pants: '#e8e0d0', shoes: true, hair: '#8a7a5a', hairStyle: 'side', skin: '#f0d0b8' }, 'courtier', 'Придворный'),
         XN(stand(-6.2, 4.6, '+x'), { coat: '#e8e4dc', lapels: true, pants: '#d8d4cc', shoes: true, hair: '#2a2a2a', hairStyle: 'side', skin: '#e8c4a8' }, 'courtier', 'Придворный')];
       Object.values(L.np).forEach(n => L.blockers.push({ x: n.x, z: n.z, k: n, lv: n.lv || 0 }));

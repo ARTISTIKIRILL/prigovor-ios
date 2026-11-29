@@ -210,8 +210,8 @@
         margaretP: N('margaretP', sit(-3.4, 17.75, '-z', .25), LK.margaretP, -1)
       };
       let sd = 1000; const XN = (place, look, bark, name, lv) => N('x' + (sd++), place, look, lv, { bark, name });
-      L.extras = [XN(sit(-7, -15.0, '+z'), Object.assign({}, LK.knight, { hair: '#3a2a1a' }), 'knight', 'Рыцарь ордена'), XN(sit(-2, -15.0, '+z'), Object.assign({}, LK.knight, { hair: '#8a7a6a', beard: 'full', beardC: '#8a7a6a' }), 'knight', 'Рыцарь ордена'),
-        XN(sit(-5, -13.1, '-z'), Object.assign({}, LK.knight, { hair: '#5a3a1a' }), 'knight', 'Рыцарь ордена'), XN(sit(0, -13.1, '-z'), Object.assign({}, LK.knight, { hair: '#2a2a2a', beard: 'moust', beardC: '#2a2a2a' }), 'knight', 'Рыцарь ордена'),
+      L.extras = [XN(sit(-7, -14.55, '-z'), Object.assign({}, LK.knight, { hair: '#3a2a1a' }), 'knight', 'Рыцарь ордена'), XN(sit(-2, -14.55, '-z'), Object.assign({}, LK.knight, { hair: '#8a7a6a', beard: 'full', beardC: '#8a7a6a' }), 'knight', 'Рыцарь ордена'),
+        XN(sit(-5, -13.55, '+z'), Object.assign({}, LK.knight, { hair: '#5a3a1a' }), 'knight', 'Рыцарь ордена'), XN(sit(0, -13.55, '+z'), Object.assign({}, LK.knight, { hair: '#2a2a2a', beard: 'moust', beardC: '#2a2a2a' }), 'knight', 'Рыцарь ордена'),
         XN(stand(-1.6, 20.4, '-z'), Object.assign({}, LK.knight, { hat: 'greathelm', helmCol: '#8e949c', hair: 'none' }), 'guardF', 'Стражник'), XN(stand(1.6, 20.4, '-z'), Object.assign({}, LK.knight, { hat: 'greathelm', helmCol: '#8e949c', hair: 'none' }), 'guardF', 'Стражник'),
         XN(sit(-6.6, 17.75, '-z', .25), { coat: '#5a4a3a', pants: '#3a3028', hair: '#2a2a2a', hairStyle: 'messy', beard: 'full', beardC: '#2a2a2a', skin: '#c8a080', coatTex: 'sack' }, 'prisoner', 'Пленник', -1)];
       Object.values(L.np).forEach(n => L.blockers.push({ x: n.x, z: n.z, k: n, lv: n.lv || 0 }));

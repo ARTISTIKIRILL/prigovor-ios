@@ -71,6 +71,7 @@
     // модель стоит на y: низ модели (min.y из манифеста) поднимаем к полу
     const mn = MAN[name] ? MAN[name][1] : [0, 0, 0];
     if (!(o && o.hang)) grp.position.y = y - mn[1] * sc[1];
+    if (!(o && (o.hang || o.walk))) SOLID.push({ grp, G, name, o: o || {}, r: null });
     if (OFF || !MAN[name]) {
       const sz = MAN[name] ? MAN[name][0] : [.5, .5, .5];
       const b = new THREE.Mesh(new THREE.BoxGeometry(sz[0], sz[1], sz[2]), new THREE.MeshStandardMaterial({ color: '#6a4a30', roughness: .8 }));
@@ -117,7 +118,32 @@
     for (let i = 0; i < n; i++) out.push(put(G, name, x0 + (x1 - x0) * (i + .5) / n, y, z, ry, Object.assign({}, o, { w: len / n * .98, free: false })));
     return out;
   }
+  // Мебель — препятствие: игрок не проходит сквозь столы, шкафы, кровати, бочки (раньше на них не было ни одного блокера).
+  // Пятно на полу — повёрнутый прямоугольник габаритов модели (+ запас, чтобы камера не влезала внутрь); мелочь, висящее и то,
+  // что стоит на столе/полке (низ выше пола уровня), не мешает. { walk: true } в put — не блокировать (ковры, проходные места)
+  const SOLID = [], SKIP = /picture|mirror|shield|gas_mask|book|goblet|candle|jug|bowl|tea_set|mantel|microscope|binocular|chess|bottle|basket|lantern|chandelier|stool_02/i;
+  const _m = new THREE.Matrix4();
+  function rect(s) {
+    const sz = MAN[s.name] ? MAN[s.name][0] : [.5, .5, .5], mn = MAN[s.name] ? MAN[s.name][1] : [-.25, 0, -.25];
+    s.grp.updateWorldMatrix(true, false); _m.copy(s.grp.matrixWorld);
+    const e = _m.elements, sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz2 = Math.hypot(e[8], e[9], e[10]);
+    const w = sz[0] * sx, h = sz[1] * sy, d = sz[2] * sz2;
+    const cl = new THREE.Vector3(mn[0] + sz[0] / 2, mn[1], mn[2] + sz[2] / 2).applyMatrix4(_m);
+    const ux = e[0] / sx, uz = e[2] / sx;   // ось x модели в мире (по полу)
+    s.r = { x: cl.x, z: cl.z, y: cl.y, ux, uz, hw: w / 2, hd: d / 2, h, ok: !SKIP.test(s.name) && h > .3 && w * d > .05 && Math.abs(e[1] / sx) < .1 && Math.abs(e[9] / sz2) < .1 && Math.abs(e[5] / sy) > .9 };
+    return s.r;
+  }
+  function blocks(x, z, fy, pad) {
+    pad = pad === undefined ? .14 : pad;
+    for (const s of SOLID) {
+      if (!s.G.parent || !s.G.visible || !s.grp.parent) continue;
+      const r = s.r || rect(s); if (!r.ok || Math.abs(r.y - (fy || 0)) > .45) continue;
+      const dx = x - r.x, dz = z - r.z, a = dx * r.ux + dz * r.uz, b = -dx * r.uz + dz * r.ux;
+      if (Math.abs(a) < r.hw + pad && Math.abs(b) < r.hd + pad) return s;
+    }
+    return null;
+  }
   // разом догрузить модели (для prewarm): KIT.preload(['WoodenTable_01', …])
   function preload(list) { return Promise.all(list.map(load)); }
-  window.KIT = { put, row, preload, MAN, has: n => !!MAN[n] };
+  window.KIT = { put, row, preload, MAN, has: n => !!MAN[n], blocks, SOLID, reset: () => SOLID.forEach(s => s.r = null) };
 })();

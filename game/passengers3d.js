@@ -4,7 +4,8 @@
 // Две базы: pm (мужчина: костюм, рубашка, рубаха, куртка, комбинезон; 3 стрижки; 3 бороды) и pf (женщина: блузка и длинная юбка; 3 причёски).
 // Отключить: GFX.people = false.
 (function () {
-  const FILES = { pm: 'pm_v2.txt', pf: 'pf_v2.txt', po: 'po_v1.txt' };
+  // типы фигур: pm — мужчина средних лет, po — пожилой, ph — полный, pt — худой молодой; pf — женщина, pw — пожилая, pg — молодая
+  const FILES = { pm: 'pm_v2.txt', pf: 'pf_v2.txt', po: 'po_v1.txt', ph: 'ph_v1.txt', pt: 'pt_v1.txt', pw: 'pw_v1.txt', pg: 'pg_v1.txt' };
   const base = {};
   const ALL = [];
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
@@ -29,7 +30,10 @@
     if (o.female) {
       const hs = o.hairStyle || 'bun';
       const hair = (o.hair === 'none' || o.hat === 'nunveil') ? null : hs === 'long' ? 'braid01' : hs === 'curly' ? 'bob01' : hs === 'bun' ? 'ponytail01' : 'bob01';
-      return { base: 'pf', cloth: 'female_elegantsuit01', hair, beard: null, color: o.skirt || o.coat || '#4a3a3a' };
+      // седые — пожилая; остальные по жребию от описания: молодая (стройнее, выше) или средних лет
+      const fc = new THREE.Color(o.hair && o.hair !== 'none' ? o.hair : '#3a2a1e'), fh = {}; fc.getHSL(fh);
+      const fb = FILES[o.body] ? o.body : (o.old || (fh.l > .5 && fh.s < .14)) ? 'pw' : o.young || (r >>> 5) % 2 ? 'pg' : 'pf';
+      return { base: fb, cloth: 'female_elegantsuit01', hair, beard: null, color: o.skirt || o.coat || '#4a3a3a' };
     }
     let cloth;
     if (o.lapels || o.vest || o.shirtFront || o.tie || o.buttons) cloth = 'male_elegantsuit01';
@@ -44,7 +48,9 @@
     const hc = new THREE.Color(o.beardC && o.beard ? o.beardC : (o.hair && o.hair !== 'none' ? o.hair : '#3a2a1e')), hsl = {}; hc.getHSL(hsl);
     const old = o.beard === 'long' || (hsl.l > .5 && hsl.s < .14);
     // у молодой модели (pm) сетка «полной» бороды битая — на крупном плане рваное пятно на пол-лица; берём аккуратную короткую
-    return { base: old ? 'po' : 'pm', cloth, hair, beard: !old && beard === 'full' ? 'trim' : beard, color: o.coat || '#5a4a3a' };
+    // полный (heavy) — своя фигура; остальным мужчинам средних лет по жребию достаётся худой молодой (2 из 5)
+    const mb = FILES[o.body] ? o.body : (old || o.old) ? 'po' : o.heavy ? 'ph' : o.young || (r >>> 5) % 5 < 2 ? 'pt' : 'pm';
+    return { base: mb, cloth, hair, beard: mb !== 'po' && beard === 'full' ? 'trim' : beard, color: o.coat || '#5a4a3a' };
   }
 
   // ткань: серую текстуру красим цветом одежды, светлые места (рубашка, воротник) остаются светлыми
@@ -223,7 +229,7 @@
     try { src = await load(fit.base); } catch (e) { console.warn('пассажиры 3D: не загрузилось', e); return; }
     const g = THREE.SkeletonUtils.clone(src);
     const keepMesh = n => {
-      const k = n.replace(/^p[mfo]_/, '');
+      const k = n.replace(/^p[mfohtwg]_/, '');
       if (k === 'body' || k === 'eyes' || k === 'shoes' || k === 'brows' || k === 'lashes') return true;
       if (k.startsWith('cl_')) return k === 'cl_' + fit.cloth;
       if (k.startsWith('hair_')) return k === 'hair_' + fit.hair;
@@ -285,7 +291,7 @@
     const legLen = (hl.y + hr.y) / 2 - footY;
     const sc = (.9 * H) / Math.max(.2, legLen);
     g.scale.multiplyScalar(sc);
-    if (o.heavy) { holder.scale.set(1.1, 1, 1.12); }
+    if (o.heavy) { if (fit.base === 'ph') holder.scale.set(1.04, 1, 1.05); else holder.scale.set(1.1, 1, 1.12); }
     holder.updateMatrixWorld(true);
     const ml = holder.worldToLocal(B.LeftUpLeg.getWorldPosition(V())).add(holder.worldToLocal(B.RightUpLeg.getWorldPosition(V()))).multiplyScalar(.5);
     const pl = st.legs[0].leg.position.clone().add(st.legs[1].leg.position).multiplyScalar(.5);
@@ -436,7 +442,8 @@
     }
     if (hoods.length) {
       // свой клобук по голове модели: колпак на макушку и затылок с вырезом для лица + наметка до плеч
-      const mat = hoods[0].material;
+      // чёрное сукно с лёгким блеском: иначе колпак читался плоским чёрным силуэтом без объёма
+      const mat = hoods[0].material.clone(); if (mat.color) mat.color.lerp(new THREE.Color(.03, .028, .032), .5); mat.roughness = .58; mat.metalness = .05;
       for (const m of hoods) { m.visible = false; m.userData.accOff = true; }
       const pv = new THREE.Group(); headB.add(pv); pv.scale.setScalar(1 / hs);
       // центр черепа над костью головы: по высоте макушки модели
@@ -446,8 +453,9 @@
       // клобук: камилавка (цилиндр, чуть шире кверху) на голове + наметка сзади до плеч
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(R * .9, R * .86, R * 1.15, 26, 1, false), mat);
       cap.position.set(0, cy + R * .68, -.01); pv.add(cap);
-      const veil = new THREE.Mesh(new THREE.CylinderGeometry(R * .9, R * 1.02, R * 2.3, 24, 1, true, .95, Math.PI * 2 - 1.9), mat);   // у цилиндра θ=0 — это +z (лицо): вырез спереди
-      veil.position.set(0, cy + R * .45, -.03); pv.add(veil);
+      // наметка — от верха камилавки вниз (раньше торчала выше колпака, и в вырез спереди была видна её задняя стенка — «чёрная плита» над головой)
+      const veil = new THREE.Mesh(new THREE.CylinderGeometry(R * .93, R * 1.04, R * 1.95, 24, 1, true, .95, Math.PI * 2 - 1.9), mat);   // у цилиндра θ=0 — это +z (лицо): вырез спереди
+      veil.position.set(0, cy + R * .27, -.03); pv.add(veil);
       [veil].forEach(m => { m.material.side = THREE.DoubleSide; m.userData.acc = 'head'; });
       const drape = new THREE.Mesh(new THREE.CylinderGeometry(R * .98, R * 1.2, .2, 24, 1, true, Math.PI / 2 + .95, Math.PI * 2 - 1.9), mat);   // по плечам, не пластиной
       drape.position.set(0, cy - R * .38 - .13, -.03);   // наметку не ставим: сбоку она читалась пластиной за шеей
