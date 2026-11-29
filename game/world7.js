@@ -26,7 +26,11 @@
         const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, fog: false, depthWrite: false, transparent: true })); s.scale.set(24, 24, 1); s.position.set(0, 70, -10); sky.add(s); }
       box(G, 200, .02, 200, M('#f0ece2', { r: .6 }), X(0), -.035, 0); // тонкая: под ней потолок усыпальницы
       // белый город внизу и дорога
-      for (let i = 0; i < 70; i++) { const a = rnd(0, Math.PI * 2), r = rnd(40, 75); const w = rnd(3, 8), h = rnd(3, 12); box(G, w, h, w, white, X(Math.cos(a) * r), h / 2 - 2, Math.sin(a) * r); if (i % 4 === 0) { const d = new THREE.Mesh(new THREE.SphereGeometry(w * .45, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), gold); d.position.set(X(Math.cos(a) * r), h - 2, Math.sin(a) * r); G.add(d); } }
+      // дома белого города: штукатурка с рядами окон (по мировым координатам), карниз и плоская кровля-терраса
+      const cityM = mk((g, w, h) => { g.fillStyle = '#f2eee6'; g.fillRect(0, 0, w, h); noise(g, w, h, 1500, .03);
+        for (const x of [.18, .62]) { g.fillStyle = '#b8c4d0'; g.fillRect(x * w, .3 * h, .2 * w, .42 * h); g.fillStyle = 'rgba(60,70,90,.35)'; g.fillRect(x * w, .3 * h, .2 * w, .08 * h); g.fillStyle = '#e0d8c8'; g.fillRect(x * w - 4, .72 * h, .2 * w + 8, 6); g.fillRect(x * w - 3, .26 * h, .2 * w + 6, 5); }
+        g.fillStyle = '#e4ddd0'; g.fillRect(0, .92 * h, w, .08 * h); }, 128, 128, 3, { roughness: .7 });
+      for (let i = 0; i < 70; i++) { const a = rnd(0, Math.PI * 2), r = rnd(40, 75); const w = rnd(3, 8), h = Math.round(rnd(1, 4)) * 3 + 1; const cx = X(Math.cos(a) * r), cz = Math.sin(a) * r; box(G, w, h, w, cityM, cx, h / 2 - 2, cz); box(G, w + .4, .3, w + .4, white, cx, h - 2 + .15, cz); box(G, w + .2, .4, w + .2, white, cx, -1.8, cz); if (i % 4 === 0) { const d = new THREE.Mesh(new THREE.SphereGeometry(w * .45, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), gold); d.position.set(X(Math.cos(a) * r), h - 2, Math.sin(a) * r); G.add(d); } }
       box(G, 4, .04, 40, M('#ffffff', { r: .3, e: '#ffffff', ei: .15 }), X(0), .03, 40);
       // ---------- помощники ----------
       const room = (x0, x1, z0, z1, h, wall, floor, doors, skip, y0) => {
@@ -38,6 +42,9 @@
         box(G, x1 - x0, .06, z1 - z0, floor, X((x0 + x1) / 2), y0, (z0 + z1) / 2);
         box(G, x1 - x0, .2, z1 - z0, white, X((x0 + x1) / 2), y0 + h + .1, (z0 + z1) / 2);
         const tt = k => skip.includes(k) ? 0 : .2;
+        // пилястры с золотыми капителями внутри больших залов
+        if (h >= 5 && wall === marble && x0 >= -8 && x1 <= 8) { const iv = { N: gp('N').map(([a, b]) => [X(a), X(b)]), S: gp('S').map(([a, b]) => [X(a), X(b)]), W: gp('W'), E: gp('E') };
+          WORLD.H.facade(G, X(x0), X(x1), z0, z1, y0, h - .1, { mat: trimN, th: .4, inward: true, noBase: true, noCornice: true, step: 3.2, gaps: iv, sides: ['N', 'S', 'W', 'E'].filter(k => !skip.includes(k)).join('') }); }
         WORLD.H.trim(G, X(x0), X(x1), z0, z1, y0 + .03, h, { N: gp('N').map(([a, b]) => [X(a), X(b)]), S: gp('S').map(([a, b]) => [X(a), X(b)]), W: gp('W'), E: gp('E') }, trimN, trimNG, { N: tt('N'), S: tt('S'), W: tt('W'), E: tt('E'), open: skip });
       };
       const trimN = M('#e8e2d4', { r: .4 }), trimNG = M('#d8b060', { m: .7, r: .3 });
@@ -54,8 +61,21 @@
       const shaft = (x, z, h, ry) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.6, h), shaftM); p.position.set(X(x), h / 2, z); p.rotation.y = ry || 0; p.renderOrder = 3; G.add(p); };
       // ---------- прихожая ----------
       room(-4, 4, 8, 14, 5, marble, floorM, { S: [[0, 3]], N: [[0, 3]] });
-      for (const s of [-1, 1]) { box(G, 1.2, 6, 1.2, white, X(s * 2.4), 3, 14.6); banner(X(s * 3.6), 3, 13.78, Math.PI); }
-      box(G, 6, .8, 1.4, white, X(0), 6.2, 14.6); box(G, 6.2, .14, 1.5, gold, X(0), 6.66, 14.6);
+      for (const s of [-1, 1]) banner(X(s * 3.6), 3, 13.78, Math.PI);
+      // портик: четыре колонны, антаблемент, треугольный фронтон с золотым солнцем, ступени
+      for (const x of [-3.3, -1.9, 1.9, 3.3]) column(x, 15.6, 5.6);
+      box(G, 8.2, .7, 2.2, white, X(0), 5.95, 15.2); box(G, 8.4, .12, 2.3, trimN, X(0), 5.62, 15.2); box(G, 8.6, .22, 2.4, white, X(0), 6.4, 15.2);
+      { const pd = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 2.1, 3), white); pd.rotation.set(Math.PI / 2, 0, Math.PI / 2); pd.scale.set(1.1, 1, 4.3 / 1.5); pd.position.set(X(0), 6.95, 15.2); G.add(pd);
+        const sr = new THREE.Mesh(new THREE.TorusGeometry(.32, .05, 8, 28), gold); sr.position.set(X(0), 7.05, 16.3); G.add(sr); }
+      box(G, 9.2, .03, 3.0, M('#e6e0d4', { r: .5 }), X(0), .015, 15.4); box(G, 9.3, .035, .08, gold, X(0), .02, 16.9);   // площадка портика (плоская: по ней ходят)
+      // ---------- рельеф фасадов снаружи (раньше — гладкие коробки) ----------
+      { const fm = M('#f6f2ea', { r: .5 }), skinM = M('#d8cfbf', { r: .7 }), fb = M('#d6cfc2', { r: .6 }), glass = M('#a8bcd0', { m: .5, r: .15, e: '#fff4dc', ei: .12 }), F = WORLD.H.facade, wn = { mat: glass, sill: 1.4, top: 4.2, w: 1.0 };
+        F(G, X(-4), X(4), 8, 14, 0, 5, { mat: fm, base: fb, th: .4, skin: skinM, sides: 'WE', step: 3 });
+        F(G, X(-8), X(8), -12, 8, 0, 10, { mat: fm, base: fb, th: .4, skin: skinM, sides: 'N', step: 3.2, win: { mat: glass, sill: 6.3, top: 9, w: 1.2 } });
+        F(G, X(-8), X(8), -12, 8, 0, 10, { mat: fm, base: fb, th: .4, skin: skinM, sides: 'S', step: 4, gaps: { S: [[X(-4.2), X(4.2)]] } });
+        for (const s of [-1, 1]) F(G, X(s < 0 ? -8 : 8), X(s < 0 ? -8 : 8), -12, 8, 6, 4, { mat: fm, base: fm, th: .4, skin: skinM, sides: s < 0 ? 'W' : 'E', step: 3.5, win: { mat: glass, sill: .6, top: 3.1, w: 1.2 } });
+        F(G, X(-20), X(-8), -12, 8, 0, 6, { mat: fm, base: fb, th: .4, skin: skinM, sides: 'WNS', step: 3, win: wn });
+        F(G, X(8), X(20), -12, 8, 0, 6, { mat: fm, base: fb, th: .4, skin: skinM, sides: 'ENS', step: 3, win: wn }); }
       // ---------- тронный зал ----------
       const TH = 10;
       room(-8, 8, -12, 8, TH, marble, floorM, { S: [[0, 3]], W: [[-7, 2], [3, 2]], E: [[-7, 2], [3, 2]] }, 'S');

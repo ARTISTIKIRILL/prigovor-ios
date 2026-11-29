@@ -214,6 +214,17 @@
       if (toe) aim(ft, toe, fwd.clone().addScaledVector(down, .45));
     }
   }
+  // живой слой поверх клипа: голова и шея поворачиваются туда, куда смотрит процедурная фигура (animHuman: на собеседника,
+  // короткие взгляды в стороны), при разговоре — кивки; корпус чуть догоняет голову. Без него все герои стояли одинаково, глядя в пустоту
+  const _qL = new THREE.Quaternion(), _eL = new THREE.Euler();
+  function life(n, B, seated) {
+    const st = n.st; if (!st || n.__noLife) return;
+    const y = Math.max(-1.1, Math.min(1.1, st.look || 0)), p = Math.max(-.4, Math.min(.4, st.lookP || 0)), tk = st.talk || 0, t = st.t || 0;
+    const nod = tk * (Math.sin(t * 2.3 + (n.__ls || 0)) * .05);
+    if (B.Spine2 && !seated) { _eL.set(0, y * .12, 0); B.Spine2.quaternion.multiply(_qL.setFromEuler(_eL)); }
+    if (B.Neck) { _eL.set(p * .35 + nod * .4, y * .38, 0); B.Neck.quaternion.multiply(_qL.setFromEuler(_eL)); }
+    if (B.Head) { _eL.set(p * .55 + nod, y * .5, tk * Math.sin(t * .9 + 1) * .04); B.Head.quaternion.multiply(_qL.setFromEuler(_eL)); }
+  }
   async function attach(n, seated) {
     const id = MODEL[n.id.replace(/^b_/, '')];
     if (!id) return;
@@ -236,8 +247,8 @@
         return true;
       });
       const mx = new THREE.AnimationMixer(g);
-      const a = mx.clipAction(clip); a.play(); a.time = Math.random() * clip.duration;
-      mx.__post = () => { if (n.__h3 && n.__h3.walk) n.__h3.blend(); if (window.UPRIGHT) UPRIGHT(B, holder, seated ? { lean: .1 } : null); if (n.__pose) n.__pose(B, holder); };   // выпрямить спину после клипа; кино: ходьба и удары
+      const a = mx.clipAction(clip); a.play(); a.time = Math.random() * clip.duration; a.timeScale = .88 + Math.random() * .24; n.__ls = Math.random() * 6;   // свой темп у каждого
+      mx.__post = () => { if (n.__h3 && n.__h3.walk) n.__h3.blend(); if (window.UPRIGHT) UPRIGHT(B, holder, seated ? { lean: .1 } : null); if (n.__pose) n.__pose(B, holder); life(n, B, seated); };   // выпрямить спину после клипа; кино: ходьба и удары
       MIXERS.push(mx);
       n.__h3 = { B, holder, mx, idle: a };
       // кино: фигура героя ходит своим клипом ходьбы (вес — от скорости актёра), а не скользит стоя

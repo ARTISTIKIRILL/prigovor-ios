@@ -993,6 +993,122 @@
   // помощники для следующих локаций (world3.js — монастырь)
   // плинтус и карниз по внутреннему периметру комнаты (мировые координаты); gaps — проёмы {N,S: [[x0,x1]], W,E: [[z0,z1]]};
   // t — отступ внутренней грани стены от её оси по сторонам {N,S,W,E}. Без них стена «упирается» в пол и потолок плоской картинкой
+  // ---------- настоящие брёвна вместо картинки брёвен на коробке ----------
+  // logify(G, mat): каждая коробка-стена с материалом mat (и треугольные фронтоны ShapeGeometry) заменяется
+  // стопкой круглых брёвен; на углах домов брёвна выходят «в обло» с остатком. Всё склеивается в одну сетку.
+  let LOGMAT = null;
+  function logMat() {
+    if (LOGMAT) return LOGMAT;
+    const draw = (g, w, h, bump) => {
+      g.fillStyle = bump ? '#808080' : '#7a5a3a'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 260; i++) {   // волокна вдоль бревна
+        const x = Math.random() * w, a = rnd(.04, .22), dark = Math.random() < .65;
+        g.strokeStyle = bump ? (dark ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a * .6})`) : (dark ? `rgba(40,24,10,${a})` : `rgba(170,130,90,${a * .7})`);
+        g.lineWidth = rnd(.6, 2.4); g.beginPath(); g.moveTo(x, 0);
+        for (let y = 0; y <= h; y += 32) g.lineTo(x + Math.sin(y * .02 + i) * rnd(1, 3), y);
+        g.stroke();
+      }
+      for (let i = 0; i < 9; i++) {   // сучки
+        const x = Math.random() * w, y = Math.random() * h, r = rnd(4, 9);
+        const gr = g.createRadialGradient(x, y, 0, x, y, r * 2.2); gr.addColorStop(0, bump ? 'rgba(0,0,0,.7)' : 'rgba(35,20,8,.9)'); gr.addColorStop(.45, bump ? 'rgba(0,0,0,.25)' : 'rgba(70,45,22,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r * 1.2, r * 2.2, 0, 0, 7); g.fill();
+      }
+      // тёмные щели-пазы сверху и снизу бревна (u≈0.25 и u≈0.75 — там, где брёвна касаются)
+      for (const u of [.25, .75]) { const gr = g.createLinearGradient(w * (u - .06), 0, w * (u + .06), 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, bump ? 'rgba(0,0,0,.6)' : 'rgba(20,12,6,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(w * (u - .06), 0, w * .12, h); }
+      noise(g, w, h, 2500, .07);
+    };
+    const map = canvasTex(256, 512, (g, w, h) => draw(g, w, h, false)); map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    const bump = canvasTex(256, 512, (g, w, h) => draw(g, w, h, true)); bump.encoding = THREE.LinearEncoding; bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+    LOGMAT = new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: .012, roughness: .9, color: lin('#b4a490') });
+    return LOGMAT;
+  }
+  function logify(G, mat, o) {
+    o = o || {}; const LO = window.GFX && (GFX.phone || GFX.q === 'low'), seg = LO ? 7 : 11;
+    const lh = o.lh || .26, over = o.over ?? .2;
+    const walls = [], gables = [];
+    G.children.forEach(m => {
+      if (!m.isMesh || m.material !== mat) return;
+      const t = m.geometry.type;
+      if (t === 'BoxGeometry' && !m.rotation.x && !m.rotation.z && !m.rotation.y) walls.push(m);
+      else if (t === 'ShapeGeometry') gables.push(m);
+    });
+    if (!walls.length && !gables.length) return null;
+    const parts = [], tmp = new THREE.Object3D();
+    const addLog = (cx, cy, cz, len, alongX, r) => {
+      const g = new THREE.CylinderGeometry(r, r * rnd(.97, 1.03), len, seg, 1, false);
+      const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * len / 1.6 + Math.random() * 0);
+      tmp.position.set(cx, cy, cz); tmp.rotation.set(0, 0, 0);
+      if (alongX) tmp.rotation.z = Math.PI / 2; else tmp.rotation.x = Math.PI / 2;
+      tmp.rotateY(rnd(0, 6.28)); tmp.updateMatrix(); g.applyMatrix4(tmp.matrix); parts.push(g.index ? g.toNonIndexed() : g);
+    };
+    // данные стен: ось, линия, отрезок, низ/верх
+    const W = walls.map(m => { const p = m.geometry.parameters, alongX = p.width >= p.depth;
+      return { m, alongX, a0: (alongX ? m.position.x : m.position.z) - (alongX ? p.width : p.depth) / 2, a1: (alongX ? m.position.x : m.position.z) + (alongX ? p.width : p.depth) / 2,
+        line: alongX ? m.position.z : m.position.x, y0: m.position.y - p.height / 2, y1: m.position.y + p.height / 2, th: alongX ? p.depth : p.width }; });
+    // конец стены — угол дома, если в нём сходится перпендикулярная стена
+    const corner = (w, e) => W.some(q => q !== w && q.alongX !== w.alongX && Math.abs(q.line - e) < .2 && w.line > q.a0 - .2 && w.line < q.a1 + .2 && Math.abs(q.y0 - w.y0) < .3);
+    for (const w of W) {
+      const h = w.y1 - w.y0; if (h < .3) { continue; }
+      const n = Math.max(1, Math.round(h / lh)), sh = h / n, r = Math.min(sh * .58, Math.max(w.th * .62, sh * .5));
+      const e0 = corner(w, w.a0) ? over : 0, e1 = corner(w, w.a1) ? over : 0;
+      // у перпендикулярных стен брёвна сдвинуты на полбревна — как в настоящем срубе
+      const off = w.alongX ? 0 : sh / 2;
+      for (let i = 0; i < n; i++) {
+        let yc = w.y0 + sh * (i + .5) + (w.y0 < .05 ? off * 0 : 0);
+        if (off && i === n - 1 && w.y0 < .05) yc = Math.min(yc + 0, w.y1 - r * .6);
+        const a0 = w.a0 - e0, a1 = w.a1 + e1, len = a1 - a0, c = (a0 + a1) / 2, rr = r * rnd(.94, 1.06);
+        if (w.alongX) addLog(c, yc + (off ? 0 : 0), w.line, len, true, rr); else addLog(w.line, yc + sh * .0, c, len, false, rr);
+      }
+      G.remove(w.m); w.m.geometry.dispose();
+    }
+    // фронтоны: треугольник из брёвен убывающей длины
+    for (const m of gables) {
+      m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox, base = bb.max.x - bb.min.x, rise = bb.max.y - bb.min.y;
+      const n = Math.max(1, Math.round(rise / lh)), sh = rise / n, alongX = Math.abs(Math.sin(m.rotation.y)) < .5;
+      for (let i = 0; i < n; i++) {
+        const y = sh * (i + .5), len = base * (1 - (y + sh * .3) / rise); if (len < .15) continue;
+        if (alongX) addLog(m.position.x, m.position.y + y, m.position.z, len, true, sh * .56); else addLog(m.position.x, m.position.y + y, m.position.z, len, false, sh * .56);
+      }
+      m.position.add(new THREE.Vector3(0, 0, 0));   // фронтон-подложка остаётся внутри брёвен: закрывает просветы
+    }
+    // склейка в одну сетку
+    let total = 0; parts.forEach(g => total += g.attributes.position.count);
+    const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), uvs = new Float32Array(total * 2); let k = 0;
+    parts.forEach(g => { pos.set(g.attributes.position.array, k * 3); nor.set(g.attributes.normal.array, k * 3); uvs.set(g.attributes.uv.array, k * 2); k += g.attributes.position.count; g.dispose(); });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, logMat()); mesh.userData.logs = true; G.add(mesh);
+    return mesh;
+  }
+  // ---------- рельеф фасада: цоколь, лопатки-пилястры, карниз с поясом — снаружи прямоугольника стен ----------
+  // facade(G, x0, x1, z0, z1, y0, h, {mat, base, th, step, gaps:{N,S,W,E}, sides:'NSWE', win:{mat, sill, top, w}})
+  function facade(G, x0, x1, z0, z1, y0, h, o) {
+    o = o || {}; const th = o.th ?? .3, mat = o.mat, base = o.base || mat, step = o.step || 3, sides = o.sides || 'NSWE', gaps = o.gaps || {};
+    const out = o.inward ? -th / 2 : th / 2;
+    const side = (k) => {
+      const alongX = k === 'N' || k === 'S', a0 = alongX ? x0 : z0, a1 = alongX ? x1 : z1, len = a1 - a0, line = k === 'N' ? z0 - out : k === 'S' ? z1 + out : k === 'W' ? x0 - out : x1 + out, sg = (k === 'N' || k === 'W' ? -1 : 1) * (o.inward ? -1 : 1);
+      const put = (w, hh, d, a, y, m, dn) => { const c = line + sg * (d / 2 - (dn || 0)); return alongX ? box(G, w, hh, d, m, a, y, c) : box(G, d, hh, w, m, c, y, a); };
+      const gp = gaps[k] || [], inGap = (a, m) => gp.some(([g0, g1]) => a > g0 - m && a < g1 + m);
+      // обшивка стены (одна фактура со всеми пилястрами): поверх разных материалов комнат
+      if (o.skin) { let a = a0; gp.concat([[a1, a1]]).sort((p, q) => p[0] - q[0]).forEach(([g0, g1]) => { if (g0 > a + .05) put(g0 - a, h - .02, .03, (a + g0) / 2, y0 + h / 2, o.skin); a = Math.max(a, g1); }); }
+      // цоколь (с разрывами в проёмах)
+      let a = a0; if (!o.noBase) gp.concat([[a1, a1]]).sort((p, q) => p[0] - q[0]).forEach(([g0, g1]) => { if (g0 > a + .05) put(g0 - a, .55, .16, (a + g0) / 2, y0 + .275, base); a = Math.max(a, g1); });
+      // карниз: полка + пояс ниже
+      if (!o.noCornice) put(len + .5, .22, .34, (a0 + a1) / 2, y0 + h - .11, mat); if (!o.noCornice) { put(len + .3, .12, .22, (a0 + a1) / 2, y0 + h - .3, mat); put(len + .1, .1, .1, (a0 + a1) / 2, y0 + h - .62, mat); }
+      // пилястры
+      const n = Math.max(1, Math.round(len / step));
+      for (let i = 0; i <= n; i++) { const pa = a0 + len * i / n, w = (i === 0 || i === n) ? .7 : .48; if (inGap(pa, .45)) continue;
+        put(w, h - .55 - .62, .12, Math.min(a1 - w / 2, Math.max(a0 + w / 2, pa)), y0 + .55 + (h - 1.17) / 2, mat);
+        put(w + .12, .14, .18, Math.min(a1 - w / 2, Math.max(a0 + w / 2, pa)), y0 + h - .69, mat); }
+      // окна-ниши между пилястрами
+      if (o.win) for (let i = 0; i < n; i++) { const c = a0 + len * (i + .5) / n; if (inGap(c, .8)) continue;
+        const ww = o.win.w || .9, sill = o.win.sill ?? 1.2, top = Math.min(o.win.top ?? h - 1.2, h - .9);
+        put(ww, top - sill, .04, c, y0 + (sill + top) / 2, o.win.mat, -.0);
+        put(ww + .2, .1, .16, c, y0 + sill - .05, mat); put(ww + .3, .14, .14, c, y0 + top + .07, mat);
+        for (const s of [-1, 1]) put(.09, top - sill, .1, c + s * (ww / 2 + .045), y0 + (sill + top) / 2, mat); }
+    };
+    for (const k of sides) side(k);
+  }
   function trim(G, x0, x1, z0, z1, y0, h, gaps, mat, cmat, t) {
     gaps = gaps || {}; t = t || {}; const T = k => t[k] == null ? .1 : t[k], open = t.open || '';
     const bh = .15, bd = .035, ch = .1, cd = .08;
@@ -1039,7 +1155,7 @@
     geo.computeBoundingSphere();
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })); m.name = 'forest'; G.add(m); return m;
   }
-  WORLD.H = { forest, trim, M, MT, box, cyl, wallX, wallZ, wallZw, slab, stair, lamp, canvasTex, noise, worldUV, mergeStatic, texSign, place, sandMotes, lin, rnd, tex, crowMesh, withFade, DY, LOC };
+  WORLD.H = { forest, trim, logify, facade, M, MT, box, cyl, wallX, wallZ, wallZw, slab, stair, lamp, canvasTex, noise, worldUV, mergeStatic, texSign, place, sandMotes, lin, rnd, tex, crowMesh, withFade, DY, LOC };
 })();
 // тестовые клавиши: Shift+F8 — сразу на вокзал, Shift+F9 — сразу на пароход (герой по умолчанию — Мирон)
 document.addEventListener('keydown', e => {

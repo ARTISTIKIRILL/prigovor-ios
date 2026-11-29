@@ -51,6 +51,13 @@
       const wallH = 3.6;
       for (const [x0, x1, z] of [[-15, 15, -11], [-15, -1.6, 11], [1.6, 15, 11]]) { box(G, x1 - x0, wallH, .8, plasterM, MX + (x0 + x1) / 2, wallH / 2, z); box(G, x1 - x0 + .3, .25, 1.3, plankM, MX + (x0 + x1) / 2, wallH + .1, z); box(G, x1 - x0 + .3, .12, 1.2, snowM, MX + (x0 + x1) / 2, wallH + .28, z); }
       for (const x of [-15, 15]) { box(G, .8, wallH, 22.8, plasterM, MX + x, wallH / 2, 0); box(G, 1.3, .25, 23, plankM, MX + x, wallH + .1, 0); box(G, 1.2, .12, 23, snowM, MX + x, wallH + .28, 0); }
+      // рельеф ограды: цоколь и лопатки-пилястры через 3 м (раньше — гладкая стена с нарисованными панелями)
+      const plinthM = MT('stone', 1.6, { c: '#7a8088' });
+      for (const [x0, x1, z, sz] of [[-15, -1.6, 11, 1], [1.6, 15, 11, 1], [-15, 15, -11, -1]]) {
+        box(G, x1 - x0, .55, 1.0, plinthM, MX + (x0 + x1) / 2, .275, z);
+        for (let x = x0 + 1.5; x < x1 - .8; x += 3) { box(G, .45, wallH - .55, 1.04, plasterM, MX + x, .55 + (wallH - .55) / 2, z); }
+      }
+      for (const x of [-15, 15]) { box(G, 1.0, .55, 22.8, plinthM, MX + x, .275, 0); for (let z = -9.5; z < 10; z += 3) box(G, 1.04, wallH - .55, .45, plasterM, MX + x, .55 + (wallH - .55) / 2, z); }
       // зубцы-бойницы и угловые башни
       for (const [x, z] of [[-15, -11], [15, -11], [-15, 11], [15, 11]]) { box(G, 2.4, 5.2, 2.4, plasterM, MX + x, 2.6, z); const r = new THREE.Mesh(new THREE.ConeGeometry(2.1, 2.4, 4), plankM); r.position.set(MX + x, 6.4, z); r.rotation.y = Math.PI / 4; G.add(r); const sc = new THREE.Mesh(new THREE.ConeGeometry(1.7, 1.1, 4), snowM); sc.position.set(MX + x, 7.0, z); sc.rotation.y = Math.PI / 4; G.add(sc); }
       // надвратная арка и ворота
@@ -91,7 +98,19 @@
           box(G, s === 'N' || s === 'S' ? w + .3 : .3, .2, s === 'N' || s === 'S' ? .3 : w + .3, woodD, s === 'W' ? MX + x0 : s === 'E' ? MX + x1 : MX + c, 2.12, s === 'N' ? z0 : s === 'S' ? z1 : c);
         });
       }
-      const win = (x, y, z, ry, c) => { const w = new THREE.Mesh(new THREE.PlaneGeometry(.5, .6), M(c || '#c88a48', { e: c || '#e8903a', ei: .55, r: .3 })); w.position.set(MX + x, y, z); w.rotation.y = ry; G.add(w); box(G, .62, .08, .1, woodD, MX + x, y - .34, z); };
+      // окно: светящееся стекло в раме с переплётом, резной наличник с «кокошником», подоконная доска и ставни
+      const nalM = M('#d8cdb8', { r: .8 }), frameM = M('#4a3220', { r: .75 });
+      const win = (x, y, z, ry, c) => {
+        const nx = Math.sin(ry), nz = Math.cos(ry), at = (u, v, dz) => [MX + x + nx * dz + nz * u, y + v, z + nz * dz - nx * u];
+        const part = (w, h, d, m, u, v, dz, rz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); const p = at(u, v, dz); b.position.set(p[0], p[1], p[2]); b.rotation.y = ry; if (rz) b.rotation.z = rz; G.add(b); return b; };
+        const gl = new THREE.Mesh(new THREE.PlaneGeometry(.5, .6), M(c || '#c88a48', { e: c || '#e8903a', ei: .55, r: .3 })); const p0 = at(0, 0, .06); gl.position.set(p0[0], p0[1], p0[2]); gl.rotation.y = ry; G.add(gl);
+        part(.04, .6, .03, frameM, 0, 0, .075); part(.5, .035, .03, frameM, 0, .08, .075);   // переплёт
+        for (const sd of [-1, 1]) part(.08, .78, .06, nalM, sd * .29, 0, .09);                // наличник по бокам
+        part(.66, .09, .06, nalM, 0, .36, .09); part(.74, .07, .14, nalM, 0, -.36, .1);         // верх и подоконник
+        for (const sd of [-1, 1]) { const t = part(.42, .07, .06, nalM, sd * .18, .49, .09); t.rotation.set(0, ry, 0); t.rotateZ(-sd * .5); }   // резной верх-«домик»
+        part(.07, .1, .06, nalM, 0, .62, .09);
+        for (const sd of [-1, 1]) { const sh = part(.27, .66, .03, frameM, sd * .5, 0, .14); sh.rotation.y = ry - sd * .5; part(.22, .03, .035, nalM, sd * .5, .15, .155).rotation.y = ry - sd * .5; part(.22, .03, .035, nalM, sd * .5, -.15, .155).rotation.y = ry - sd * .5; }
+      };
       // трапезная
       house(FP.ref, 3.0, logM, [['S', -8.5, .9]]);
       for (const x of [-11.5, -9.5, -7.5, -5.5]) win(x, 1.6, -10.12, Math.PI); for (const x of [-11.5, -6.5]) win(x, 1.6, -2.88, 0);
@@ -243,6 +262,7 @@
       X(stand(10.6, -8.6, '+x'), monk({ beard: 'full', beardC: '#4a3a2a', hair: '#4a3a2a', skin: '#e2b896' }), 'monk', 'Монах на молитве');
       X(stand(10.4, -5.9, '+x'), monk({ beard: 'trim', beardC: '#3a2a20', hair: '#3a2a20', skin: '#e8b996' }), 'monk', 'Монах на молитве');
       Object.values(L.np).forEach(n => L.blockers.push({ x: n.x, z: n.z, k: n, lv: n.lv || 0 }));
+      H.logify(G, logM);   // брёвна вместо картинки брёвен
       worldUV(G); L.merged = mergeStatic(G, L, extra);
       // ---------- проходимые области ----------
       const W = [[MX - 14.5, MX + 14.5, -10.5, 10.4, 0]].concat(ROOMS.map(r => [MX + r[0], MX + r[1], r[2], r[3], 0]));

@@ -50,11 +50,24 @@
         wallX(G, X(x0), z0, z1, 0, h, wall, gp('W'), .5); wallX(G, X(x1), z0, z1, 0, h, wall, gp('E'), .5);
         box(G, x1 - x0, .06, z1 - z0, floor, X((x0 + x1) / 2), 0, (z0 + z1) / 2);
         box(G, x1 - x0, .12, z1 - z0, plank, X((x0 + x1) / 2), h - .06, (z0 + z1) / 2);
-        // скат крыши
-        const w = x1 - x0 + 1, d = z1 - z0 + 1, rise = Math.min(w, d) * .35, cz = (z0 + z1) / 2, cx = (x0 + x1) / 2;
-        if (w >= d) { for (const s of [-1, 1]) { const L2 = Math.hypot(d / 2, rise); const r = box(G, w, .2, L2, roofC || M('#3a2e28', { r: .8 }), X(cx), h + rise / 2, cz + s * d / 4); r.rotation.x = s * Math.atan2(rise, d / 2); } }
-        else { for (const s of [-1, 1]) { const L2 = Math.hypot(w / 2, rise); const r = box(G, L2, .2, d, roofC || M('#3a2e28', { r: .8 }), X(cx + s * w / 4), h + rise / 2, cz); r.rotation.z = -s * Math.atan2(rise, w / 2); } }
+        // скат крыши: черепица-сланец, конёк, каменные фронтоны (раньше торцы крыши были открытыми треугольными дырами)
+        const w = x1 - x0 + 1, d = z1 - z0 + 1, rise = Math.min(w, d) * .35, cz = (z0 + z1) / 2, cx = (x0 + x1) / 2, rM = roofC ? shingleD : shingle;
+        if (w >= d) { for (const s of [-1, 1]) { const L2 = Math.hypot(d / 2, rise); const r = box(G, w, .2, L2, rM, X(cx), h + rise / 2, cz + s * d / 4); r.rotation.x = s * Math.atan2(rise, d / 2); } box(G, w + .1, .22, .3, woodD, X(cx), h + rise + .02, cz); }
+        else { for (const s of [-1, 1]) { const L2 = Math.hypot(w / 2, rise); const r = box(G, L2, .2, d, rM, X(cx + s * w / 4), h + rise / 2, cz); r.rotation.z = -s * Math.atan2(rise, w / 2); } box(G, .3, .22, d + .1, woodD, X(cx), h + rise + .02, cz); }
+        { const span = w >= d ? d - 1 : w - 1, sh = new THREE.Shape(); sh.moveTo(-span / 2 - .25, 0); sh.lineTo(span / 2 + .25, 0); sh.lineTo(0, rise * (span + .5) / (span + 1)); sh.lineTo(-span / 2 - .25, 0);
+          const gG = new THREE.ExtrudeGeometry(sh, { depth: .5, bevelEnabled: false });
+          for (const e of (w >= d ? [x0, x1] : [z0, z1])) { const m = new THREE.Mesh(gG, wall); if (w >= d) { m.rotation.y = Math.PI / 2; m.position.set(X(e) - .25, h, cz); } else m.position.set(X(cx), h, e - .25); G.add(m); } }
+        // угловые камни-«рустовка» и окна со ставнями по длинным сторонам
+        for (const [cxq, czq, sx, sz] of [[x0, z0, -1, -1], [x1, z0, 1, -1], [x0, z1, -1, 1], [x1, z1, 1, 1]]) for (let y = .2, k = 0; y < h - .2; y += .55, k++) {
+          const lx = k % 2 ? .9 : .55, lz = k % 2 ? .55 : .9; box(G, lx, .42, .12, quoin, X(cxq) - sx * (lx / 2 - .32), y + .21, czq + sz * .3); box(G, .12, .42, lz, quoin, X(cxq) + sx * .3, y + .21, czq - sz * (lz / 2 - .32)); }
+        if (h >= 3.2) { const gsN = gp('N'), gsS = gp('S'), free = (gs, a) => !gs.some(([g0, g1]) => a > g0 - 1 && a < g1 + 1);
+          for (let xw = x0 + 2; xw < x1 - 1.4; xw += 3.4) for (const [zz, sg, gs] of [[z0, -1, gsN], [z1, 1, gsS]]) { if (!free(gs, xw)) continue; const zo = zz + sg * .27;
+            box(G, .7, 1.0, .04, M('#141210', { r: 1 }), X(xw), 2.0, zo); box(G, .9, .12, .2, quoin, X(xw), 1.45, zo + sg * .06); box(G, .9, .14, .14, quoin, X(xw), 2.56, zo + sg * .04);
+            for (const sd of [-1, 1]) { const st = box(G, .38, 1.0, .05, woodD, X(xw + sd * .62), 2.0, zo + sg * .12); st.rotation.y = sd * sg * .5; } } }
       };
+      const shingle = mk((g, w, h) => { g.fillStyle = '#1e1c1e'; g.fillRect(0, 0, w, h); const rh = h / 8; for (let r = 0; r < 8; r++) { let x = (r % 2) * -14; while (x < w) { const bw = rnd(22, 34); g.fillStyle = ['#3a3638', '#433e3e', '#2e2b2e', '#4a4442'][Math.floor(Math.random() * 4)]; g.beginPath(); g.moveTo(x + 2, r * rh); g.lineTo(x + bw - 2, r * rh); g.lineTo(x + bw - 2, r * rh + rh - 6); g.quadraticCurveTo(x + bw / 2, r * rh + rh + 2, x + 2, r * rh + rh - 6); g.fill(); x += bw; } g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, r * rh + rh - 3, w, 3); } noise(g, w, h, 1500, .08); }, 256, 256, 1.6);
+      const shingleD = mk((g, w, h) => { g.fillStyle = '#5a3a26'; g.fillRect(0, 0, w, h); const rh = h / 10; for (let r = 0; r < 10; r++) { g.fillStyle = 'rgba(30,18,10,.65)'; g.fillRect(0, r * rh + rh - 3, w, 3); for (let x = (r % 2) * 10; x < w; x += rnd(14, 24)) { g.fillStyle = 'rgba(30,18,10,.5)'; g.fillRect(x, r * rh, 2, rh); } } noise(g, w, h, 1500, .08); }, 256, 256, 1.6);
+      const quoin = MT('stone', 1.0, { c: '#a49c90' });
       const torch = (x, y, z, ry) => { const b = box(G, .08, .5, .08, woodD, x, y, z); b.rotation.x = .3; b.rotation.y = ry || 0; const f = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), torchF); f.scale.y = 1.6; f.position.set(x + Math.sin(ry || 0) * .08, y + .32, z + Math.cos(ry || 0) * .08); G.add(f); lamp(L, G, x, y + .45, z, { r: .01, i: .8, d: 7, c: '#ff9a4a', hex: 0xff9040 }); };
       L.flames = [];
       // пиршественный зал (север)
