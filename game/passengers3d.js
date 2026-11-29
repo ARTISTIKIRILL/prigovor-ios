@@ -43,13 +43,17 @@
     // седые волосы или длинная борода — пожилое лицо (морщины, кожа «old»)
     const hc = new THREE.Color(o.beardC && o.beard ? o.beardC : (o.hair && o.hair !== 'none' ? o.hair : '#3a2a1e')), hsl = {}; hc.getHSL(hsl);
     const old = o.beard === 'long' || (hsl.l > .5 && hsl.s < .14);
-    return { base: old ? 'po' : 'pm', cloth, hair, beard, color: o.coat || '#5a4a3a' };
+    // у молодой модели (pm) сетка «полной» бороды битая — на крупном плане рваное пятно на пол-лица; берём аккуратную короткую
+    return { base: old ? 'po' : 'pm', cloth, hair, beard: !old && beard === 'full' ? 'trim' : beard, color: o.coat || '#5a4a3a' };
   }
 
   // ткань: серую текстуру красим цветом одежды, светлые места (рубашка, воротник) остаются светлыми
   function tintMat(m, color, keepLight) {
-    const s = new THREE.MeshStandardMaterial({ map: m.map || null, color: new THREE.Color(color).convertSRGBToLinear(), roughness: .82, metalness: 0, skinning: true,
-      transparent: false, alphaTest: m.map && /hair|brows|beard|lash|mous/i.test(m.name) ? .45 : 0, side: /hair|brows|beard|lash|mous/i.test(m.name) ? THREE.DoubleSide : THREE.FrontSide });
+    // борода/усы: почти чёрный цвет на крупном плане читался рваным чёрным пятном — поднимаем до тёмно-каштанового, край мягче
+    const isBeard = !!m.map && /beard|mous/i.test(m.name), col = new THREE.Color(color);
+    if (isBeard) { const h = {}; col.getHSL(h); if (h.l < .2) col.setHSL(h.h, Math.max(h.s, .22), .2); }
+    const s = new THREE.MeshStandardMaterial({ map: m.map || null, color: col.convertSRGBToLinear(), roughness: .82, metalness: 0, skinning: true,
+      transparent: false, alphaTest: isBeard ? .32 : m.map && /hair|brows|lash/i.test(m.name) ? .45 : 0, side: /hair|brows|beard|lash|mous/i.test(m.name) ? THREE.DoubleSide : THREE.FrontSide });
     if (s.map) s.map.encoding = THREE.sRGBEncoding;
     // волосы и борода: краска ровная, от текстуры — только форма прядей и лёгкий рельеф (у текстуры тёмные концы — выходило «омбре»)
     if (s.map && /hair|beard|mous/i.test(m.name)) {
@@ -440,10 +444,10 @@
       const cy = Math.max(.07, Math.min(.13, (top - hy) * .5));
       const R = Math.max(.105, Math.min(.135, (top - hy) * .55 + .01));
       // клобук: камилавка (цилиндр, чуть шире кверху) на голове + наметка сзади до плеч
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(R * .96, R * .9, R * 1.25, 26, 1, false), mat);
-      cap.position.set(0, cy + R * 1.02, -.01); pv.add(cap);
-      const veil = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.0, R * 1.2, R * 2.4, 24, 1, true, .95, Math.PI * 2 - 1.9), mat);   // у цилиндра θ=0 — это +z (лицо): вырез спереди
-      veil.position.set(0, cy + R * .62, -.03); pv.add(veil);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(R * .9, R * .86, R * 1.15, 26, 1, false), mat);
+      cap.position.set(0, cy + R * .68, -.01); pv.add(cap);
+      const veil = new THREE.Mesh(new THREE.CylinderGeometry(R * .9, R * 1.02, R * 2.3, 24, 1, true, .95, Math.PI * 2 - 1.9), mat);   // у цилиндра θ=0 — это +z (лицо): вырез спереди
+      veil.position.set(0, cy + R * .45, -.03); pv.add(veil);
       [veil].forEach(m => { m.material.side = THREE.DoubleSide; m.userData.acc = 'head'; });
       const drape = new THREE.Mesh(new THREE.CylinderGeometry(R * .98, R * 1.2, .2, 24, 1, true, Math.PI / 2 + .95, Math.PI * 2 - 1.9), mat);   // по плечам, не пластиной
       drape.position.set(0, cy - R * .38 - .13, -.03);   // наметку не ставим: сбоку она читалась пластиной за шеей
