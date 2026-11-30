@@ -82,6 +82,9 @@
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const sand = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffd080, size: .05, transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending }));
     G.add(sand);
+    // неподвижные внутри своей группы детали одного материала — одной сеткой (~60 вызовов отрисовки → ~20)
+    const MS = window.WORLD && WORLD.H && WORLD.H.mergeStatic;
+    if (MS && !/[?&]nomerge/.test(location.search)) [G, head, crown, heart].concat(rings, arms.map(a => a.sh), arms.map(a => a.el)).forEach(g => MS(g, { haloRing, sandTop, sandBot }, [gold, robeM, redM, eyeM]));
     G.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = false; } });
     return { G, arms, head, halo, haloRing, rings, heart, heartGlow, sandTop, sandBot, sand, seed, t: 0, lift: 0, pose: 'idle', open: 0 };
   }

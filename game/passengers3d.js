@@ -462,6 +462,13 @@
       [cap].forEach(m => { m.material.side = THREE.DoubleSide; m.userData.acc = 'head'; });
       M.g.traverse(o => { if (o.isMesh && /hair/i.test(o.name + ' ' + ((o.material && o.material.name) || ''))) o.visible = false; });
     }
+    // головной убор из многих деталей (шипы короны на шлеме, ленты, перья) — одной сеткой на материал:
+    // у стражи финала ~15 вызовов отрисовки на голову → 2–3. Спрятанные детали не трогаем
+    const MS = window.WORLD && WORLD.H && WORLD.H.mergeStatic;
+    if (MS && !/[?&]nomerge/.test(location.search)) [headB].concat(headB.children.filter(c => !c.isMesh && !c.isBone)).forEach(g => {
+      const ms = g.children.filter(m => m.isMesh), off = ms.filter(m => !m.visible || m.userData.accOff);
+      if (ms.length - off.length > 2) MS(g, { off }, [...new Set(ms.map(m => m.material))]);
+    });
   }
 
   // каждый кадр: кости = повороты процедурных частей. Только умножение кватернионов по цепочке родителей,
